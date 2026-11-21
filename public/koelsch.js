@@ -165,7 +165,10 @@
     [/Der Stapel ist aufgebraucht\./g, 'The stock is used up.'],
     // Fehlermeldungen
     [/In dieser Runde werden genau (\d+) Kombinationen? ausgelegt: (.+?)\. Weitere Karten danach anlegen\./g, 'This round you meld exactly $1 combination(s): $2. Lay off further cards afterwards.'],
-    [/Beim Auslegen genau die Vorgabe: (.+?)\. Anlegen erst ab deinem nächsten Zug\./g, 'Meld exactly the contract: $1. Laying off starts with your next turn.'],
+    [/Beim Auslegen genau die Vorgabe: (.+?)\. Danach darfst du bei den Gegenspielern anlegen, bei dir erst ab deinem nächsten Zug\./g, 'Meld exactly the contract: $1. Then you may lay off on opponents right away, on your own melds from your next turn.'],
+    [/An deine eigenen Kombinationen darfst du erst ab deinem nächsten Zug anlegen – bei den Gegenspielern sofort\./g, 'You may lay off on your own melds from your next turn – on opponents right away.'],
+    [/An deine eigenen Kombinationen erst ab deinem nächsten Zug anlegen – bei den Gegenspielern geht es sofort\./g, 'Lay off on your own melds from your next turn – on opponents right away.'],
+    [/Ausgelegt! Anlegen jetzt nur bei den Gegenspielern – bei dir ab dem nächsten Zug/g, 'Melded! Lay off on opponents now – on your own melds from next turn'],
     [/Im Zug des Auslegens wird nur die Vorgabe ausgelegt – anlegen \(bei dir und den Gegenspielern\) erst ab deinem nächsten Zug\./g, 'In the turn you meld, only the contract is laid down – laying off (yours and opponents\' melds) starts with your next turn.'],
     [/Anlegen erst ab deinem nächsten Zug – bei dir und bei den Gegenspielern\./g, 'Laying off starts with your next turn – on your own and opponents\' melds.'],
     [/Ausgelegt! Jetzt abwerfen – anlegen erst ab deinem nächsten Zug/g, 'Melded! Now discard – laying off starts with your next turn'],

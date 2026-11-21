@@ -73,7 +73,7 @@ Damit andere mitspielen können, muss der Server für sie erreichbar sein. Drei 
 - Beim **ersten Auslegen genau die Vorgabe** (z. B. Runde 1: genau Gruppe aus 3 + Sequenz aus 4). Nur wo „mind.“ steht (Runde 3, 7, 8), dürfen Kombinationen länger sein.
 - **Im selben Zug** danach nur bei Gegenspielern anlegen, an die eigenen Kombinationen erst ab dem nächsten Zug.
 - **Getauschter Joker:** Einstellung „Behalten“ (Standard, darf auf der Hand bleiben) oder „Wieder auslegen“ (muss im selben Zug wieder angelegt werden).
-- **Anlegen:** im Zug des Auslegens nur die Vorgabe; anlegen (an eigene und fremde Kombinationen) erst ab dem nächsten Zug.
+- **Auslegen/Anlegen:** beim Auslegen genau die Vorgabe; im selben Zug darf man bei Gegenspielern anlegen, an die eigenen Kombinationen erst ab dem nächsten Zug.
 - **Ausmachen:** wer keine Karten mehr hat – durch Abwerfen der letzten Karte oder durch Anlegen.
 - **Aus der Hand (Runde 7/8):** alles in einem Zug auslegen, höchstens eine Karte bleibt zum Abwerfen.
 - **Klopfen dürfen** nur Spieler, die noch nicht ausgelegt haben, nicht der, der die Karte gerade abgeworfen hat, und nur solange noch genug Karten im Stapel sind.
