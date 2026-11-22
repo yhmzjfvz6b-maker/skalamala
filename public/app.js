@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo.svg';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.71 · 22.11.2026';
+  const VERSION = '1.72 · 22.11.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -1314,6 +1314,8 @@
       case 'playBots':
         if (!needName()) return;
         ui.ctl = new LocalCtl(ui.name, ui.bots);
+        // Auf dem eigenen Server (Render) Bescheid geben – im Webspace/Artifact gibt es den nicht, dann passiert nichts
+        try { if (/^https?:$/.test(location.protocol)) fetch('api/localstart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: ui.name, bots: ui.bots }), keepalive: true }).catch(() => {}); } catch (e) {}
         return;
       case 'create':
         if (!needName()) return;

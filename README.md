@@ -109,3 +109,14 @@ Nur zwei Farben: Herz und Karo rot, Pik und Kreuz blau (= „schwarz“). In Run
 Der Server protokolliert Seitenaufrufe, Anmeldungen (Name, Raum) und Spielstarts – ohne IP-Adressen – in `data/besuche.log`.
 Ansehen unter `/admin?key=DEIN-SCHLÜSSEL`. Dafür beim Server die Umgebungsvariable `ADMIN_KEY` setzen (ohne sie ist die Seite gesperrt).
 Optional `DATA_DIR` für einen dauerhaften Speicherort (bei Render z. B. eine „Disk“), sonst geht das Protokoll bei jedem Neustart verloren.
+
+## E-Mail bei Spielstart
+
+Der Server schickt eine E-Mail, wenn jemand ein Online-Spiel oder (auf skalamala.onrender.com) ein Spiel gegen Bots startet.
+Weil Render im kostenlosen Tarif SMTP sperrt, läuft das über die HTTPS-Schnittstelle von [Resend](https://resend.com).
+
+1. Bei resend.com mit der E-Mail-Adresse registrieren, an die die Nachrichten gehen sollen, und unter „API Keys“ einen Schlüssel anlegen.
+2. In Render unter „Environment“ setzen: `RESEND_API_KEY` = der Schlüssel, `NOTIFY_EMAIL` = dieselbe E-Mail-Adresse.
+3. Test: `https://skalamala.onrender.com/admin/testmail?key=DEIN-ADMIN_KEY`
+
+Höchstens 30 Mails pro Stunde. Ohne die beiden Variablen werden keine Mails verschickt.

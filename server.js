@@ -38,6 +38,26 @@ function logEvent(type, info) {
   if (visitLog.length > LOG_MAX) visitLog = visitLog.slice(-LOG_MAX);
   try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.appendFileSync(LOG_FILE, JSON.stringify(e) + '\n'); } catch (err) {}
 }
+// ---------- E-Mail bei Spielstart (über Resend, HTTPS – SMTP ist bei Render Free gesperrt) ----------
+// RESEND_API_KEY = API-Schlüssel von resend.com, NOTIFY_EMAIL = Empfänger (die E-Mail des Resend-Kontos)
+const RESEND_KEY = process.env.RESEND_API_KEY || '';
+const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || '';
+let mailTimes = [];
+function notifyMail(subject, text) {
+  if (!RESEND_KEY || !NOTIFY_EMAIL || typeof fetch !== 'function') return Promise.resolve('aus');
+  const now = Date.now();
+  mailTimes = mailTimes.filter((t) => now - t < 3600000);
+  if (mailTimes.length >= 30) return Promise.resolve('Limit: max. 30 Mails pro Stunde');
+  mailTimes.push(now);
+  return fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + RESEND_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: 'Skalamala <onboarding@resend.dev>', to: [NOTIFY_EMAIL], subject, text }),
+  }).then(async (r) => { const t = await r.text(); if (!r.ok) console.error('Mail-Fehler', r.status, t); return r.ok ? 'ok' : `Fehler ${r.status}: ${t}`; })
+    .catch((e) => { console.error('Mail-Fehler', e.message); return 'Fehler: ' + e.message; });
+}
+const berlin = () => new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });
+
 const escH = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function adminPage() {
   const fmt = (iso) => new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });
@@ -69,10 +89,32 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end(adminPage());
   }
+  if (url.pathname === '/admin/testmail') {
+    if (!ADMIN_KEY || url.searchParams.get('key') !== ADMIN_KEY) { res.writeHead(403); return res.end('Falscher Schlüssel.'); }
+    if (!RESEND_KEY || !NOTIFY_EMAIL) { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('E-Mail ist aus: Umgebungsvariablen RESEND_API_KEY und NOTIFY_EMAIL setzen.'); }
+    return notifyMail('Skalamala: Test-E-Mail', `Die E-Mail-Benachrichtigung funktioniert.\n${berlin()}`).then((r) => {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(r === 'ok' ? `Test-E-Mail an ${NOTIFY_EMAIL} verschickt.` : 'Nicht verschickt – ' + r);
+    });
+  }
+  if (url.pathname === '/api/localstart' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (d) => { body += d; if (body.length > 2000) req.destroy(); });
+    req.on('end', () => {
+      let j = {};
+      try { j = JSON.parse(body || '{}'); } catch (e) {}
+      const name = String(j.name || '?').slice(0, 30), bots = Math.max(1, Math.min(5, +j.bots || 1));
+      const dev = device(req.headers['user-agent']);
+      logEvent('Spielstart gegen Bots', { name, info: `${bots} Bot${bots > 1 ? 's' : ''}`, dev });
+      notifyMail(`Skalamala: ${name} spielt gegen ${bots} Bot${bots > 1 ? 's' : ''}`, `${name} hat ein Spiel gegen ${bots} Bot${bots > 1 ? 's' : ''} gestartet.\nGerät: ${dev}\nZeit: ${berlin()}`);
+      res.writeHead(204); res.end();
+    });
+    return;
+  }
   if (url.pathname === '/' || url.pathname === '/index.html') logEvent('Besuch', { dev: device(req.headers['user-agent']) });
   if (url.pathname === '/api/ping') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    return res.end(JSON.stringify({ ok: true, version: '1.71', rooms: rooms.size, fixed: [...rooms.values()].filter((r) => r.fixed).map((r) => ({ code: r.code, name: r.title, members: r.members })) }));
+    return res.end(JSON.stringify({ ok: true, version: '1.72', rooms: rooms.size, fixed: [...rooms.values()].filter((r) => r.fixed).map((r) => ({ code: r.code, name: r.title, members: r.members })) }));
   }
   let file;
   if (url.pathname === '/engine.js') file = path.join(__dirname, 'shared', 'engine.js');
@@ -215,7 +257,10 @@ function pickHost(room) {
   if (h) room.host = h;
 }
 function startGame(room) {
-  logEvent('Spielstart', { room: room.title ? `${room.title} (${room.code})` : room.code, info: room.seats.map((s) => s.name).join(', ') });
+  const roomName = room.title ? `${room.title} (${room.code})` : room.code;
+  const who = room.seats.map((s) => s.name + (s.bot ? ' (Bot)' : '')).join(', ');
+  logEvent('Spielstart', { room: roomName, info: room.seats.map((s) => s.name).join(', ') });
+  notifyMail(`Skalamala: Online-Spiel gestartet – ${roomName}`, `Im Raum ${roomName} wurde ein Spiel gestartet.\nSpieler: ${who}\nZeit: ${berlin()}\n\nhttps://skalamala.onrender.com`);
   if (room.game) room.game.destroy();
   room.ready = new Set();
   room.game = new E.GameHost(room.seats.map((s) => ({ name: s.name, bot: s.bot })), {
