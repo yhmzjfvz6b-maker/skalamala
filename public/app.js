@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo.svg';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.72 · 22.11.2026';
+  const VERSION = '1.73 · 27.11.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -863,7 +863,7 @@
         <li><b>Skalamala:</b> 10er-Sequenz, abwechselnd rot – schwarz (2 rot, 3 schwarz, 4 rot …).</li>
         <li><b>Joker</b> ersetzen jede beliebige Karte – in jeder Kombination muss aber mindestens <b>eine echte Karte mehr</b> liegen als Joker (2 Karten + 1 Joker, 3 Karten + 2 Joker …).</li>
         <li><b>Joker in einer Sequenz:</b> Kann der Joker für verschiedene Karten stehen (vorne oder hinten), fragt das Spiel beim Auslegen und Anlegen, wofür er stehen soll – einfach die gewünschte Reihenfolge antippen.</li>
-        <li><b>Joker tauschen:</b> Nach dem ersten Auslegen darfst du die passende echte Karte auf den Platz eines Jokers legen. Der Joker kommt auf deine Hand. Ob er im selben Zug wieder angelegt werden muss oder auf der Hand bleiben darf, legt die Einstellung <b>Getauschter Joker</b> fest (Standard: er darf auf der Hand bleiben).</li>
+        <li><b>Joker tauschen:</b> Nach dem ersten Auslegen darfst du die passende echte Karte auf den Platz eines Jokers legen. Bei einer <b>Gruppe</b> gibt es den Joker aber erst, wenn danach <b>alle vier Farben</b> (♥ ♦ ♣ ♠) echt in der Gruppe liegen – vorher wird die Karte nur angelegt. Der Joker kommt auf deine Hand. Ob er im selben Zug wieder angelegt werden muss oder auf der Hand bleiben darf, legt die Einstellung <b>Getauschter Joker</b> fest (Standard: er darf auf der Hand bleiben).</li>
         <li>Beim <b>ersten Auslegen</b> wird <b>genau die Vorgabe</b> ausgelegt – z. B. in Runde 1 genau eine Gruppe aus 3 Karten und eine Sequenz aus 4 Karten. Steht „mind.“ dabei, darf die Kombination länger sein.</li>
         <li>Beim Auslegen wird <b>genau die Vorgabe</b> ausgelegt – keine Karte mehr. Im selben Zug darf man danach schon bei den <b>Gegenspielern</b> anlegen, an die <b>eigenen</b> Kombinationen erst ab dem nächsten Zug. (In den Runden 7 und 8 geht man aus der Hand aus, da gibt es kein Anlegen.)</li>
       </ul>
@@ -902,7 +902,7 @@
         <li><b>Skalamala:</b> 10-card run alternating red – black (2 red, 3 black, 4 red …).</li>
         <li><b>Jokers</b> replace any card – but every meld needs at least <b>one more real card</b> than jokers (2 cards + 1 joker, 3 cards + 2 jokers …).</li>
         <li><b>Laying a joker on a run:</b> drag the joker onto the left or right half of the run – that's where it goes (front or back). For your first meld: if the joker is first in the collect pile, it goes to the start of the run.</li>
-        <li><b>Swapping a joker:</b> after your first meld you may place the matching real card on a joker's spot. The joker goes to your hand. Whether it must be laid off again in the same turn or may stay in your hand is set by the <b>swapped joker</b> setting (default: it may stay in your hand).</li>
+        <li><b>Swapping a joker:</b> after your first meld you may place the matching real card on a joker's spot. In a <b>group</b> you only get the joker once <b>all four suits</b> (♥ ♦ ♣ ♠) lie there as real cards – until then the card is simply laid off. The joker goes to your hand. Whether it must be laid off again in the same turn or may stay in your hand is set by the <b>swapped joker</b> setting (default: it may stay in your hand).</li>
         <li>For your <b>first meld</b> you lay down <b>exactly the contract</b> – e.g. in round 1 exactly a group of 3 cards and a run of 4 cards. If it says „at least“, the meld may be longer.</li>
         <li>When melding you lay down <b>exactly the contract</b> – not one card more. In the same turn you may already lay off on your <b>opponents'</b> melds; on your <b>own</b> melds from your next turn. (Rounds 7 and 8 are played out of the hand – no laying off there.)</li>
       </ul>
@@ -1470,6 +1470,7 @@
 
   window.__skalamala = ui; // für Tests
   window.__skToast = toast;
+  window.__skCard = cardHTML;
   // ---------- Start ----------
   applyLang();
   render();

@@ -241,6 +241,8 @@
           if (ref && m.t === 'A' && (isRed(c) === isRed(ref.x)) !== (Math.abs(m.ranks[i] - ref.p) % 2 === 0)) continue;
           return { arr: nc.map((x, k) => ({ card: x, rank: m.ranks[k] })), joker: m.cards[i] };
         }
+        // Gruppe: den Joker gibt es erst, wenn alle vier Farben (♥ ♦ ♣ ♠) echt in der Gruppe liegen – sonst wird die Karte einfach angelegt
+        if (m.t === 'G' && new Set(nc.filter((x) => !x.joker).map((x) => x.suit)).size < 4) continue;
         const arr = validMeld(nc, m.t);
         if (arr) return { arr, joker: m.cards[i] };
       }
