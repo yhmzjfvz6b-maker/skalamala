@@ -114,7 +114,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/' || url.pathname === '/index.html') logEvent('Besuch', { dev: device(req.headers['user-agent']) });
   if (url.pathname === '/api/ping') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    return res.end(JSON.stringify({ ok: true, version: '1.73', rooms: rooms.size, fixed: [...rooms.values()].filter((r) => r.fixed).map((r) => ({ code: r.code, name: r.title, members: r.members })) }));
+    return res.end(JSON.stringify({ ok: true, version: '1.74', rooms: rooms.size, fixed: [...rooms.values()].filter((r) => r.fixed).map((r) => ({ code: r.code, name: r.title, members: r.members })) }));
   }
   let file;
   if (url.pathname === '/engine.js') file = path.join(__dirname, 'shared', 'engine.js');
@@ -389,13 +389,8 @@ function onConnection(ws) {
       case 'act': {
         if (!room || !room.game) return;
         const a = m.a || {};
-        if (a.type === 'nextRound') {
-          // Jeder Spieler bestätigt „Weiter“ – sind alle bereit, startet die nächste Runde
-          if (room.game.s.phase !== 'roundEnd') return;
-          room.ready = room.ready || new Set();
-          room.ready.add(me);
-          return tryNextRound(room);
-        }
+        if (a.type === 'nextRound' && room.game.s.phase !== 'roundEnd') return;
+        // „Weiter“ teilt die nächste Runde aus – danach bestätigt jeder „Bereit“, bevor die erste Karte aufgedeckt wird
         const e = room.game.act(seatIdx(), a);
         if (e) err(e);
         return;

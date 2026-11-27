@@ -317,7 +317,10 @@
     s.taken = {};
     s.melds = [];
     s.current = (s.dealer + 1) % n;
-    s.phase = 'draw';
+    // Erst wenn alle bereit sind, wird die erste Karte aufgedeckt
+    s.phase = 'ready';
+    s.readyOk = s.players.map((p) => !!p.bot);
+    if (s.readyOk.every(Boolean)) s.phase = 'draw';
     s.knock = { responses: {}, deadline: 0, order: [] };
     s.lastRound = null;
     log(s, `Runde ${s.round + 1}: ${ROUNDS[s.round].title} – ${s.players[s.dealer].name} gibt, ${s.players[s.current].name} beginnt.`);
@@ -495,6 +498,20 @@
     if (a.type === 'nextRound') {
       if (s.phase !== 'roundEnd') return 'Runde läuft noch';
       startRound(s);
+      return null;
+    }
+    if (s.phase === 'ready') {
+      // Rundenbeginn: jeder bestätigt „Bereit“ – dann wird die erste Karte der Ablage aufgedeckt
+      if (a.type === 'ready') {
+        if (seat == null) return 'Ungültig';
+        s.readyOk[seat] = true;
+      } else if (a.type !== 'readyGo') return 'Warte, bis alle bereit sind.';
+      const auto = s.autoSeats || [];
+      if (a.type === 'readyGo' || s.players.every((pl, i) => s.readyOk[i] || pl.bot || auto[i])) {
+        s.phase = 'draw';
+        s.turnAt = Date.now();
+        log(s, `✅ Alle bereit – die erste Karte wird aufgedeckt: ${cardLabel(s.discard[s.discard.length - 1])}. ${s.players[s.current].name} beginnt.`);
+      }
       return null;
     }
     if (s.phase === 'lastLay') {
@@ -708,7 +725,9 @@
       players: s.players.map((p) => ({ name: p.name, bot: p.bot, down: p.down, handCount: p.hand.length, total: p.total, scores: p.scores.slice() })),
       hand: seat != null && s.players[seat] ? s.players[seat].hand.slice() : [],
       melds: s.melds.map((m) => ({ id: m.id, owner: m.owner, t: m.t, cards: m.cards.slice(), ranks: m.ranks.slice(), late: !!m.late, movable: seat != null && seat === s.current && s.phase === 'play' && !!m.touch && m.touch.turn === s.turn && m.touch.seat === seat && runChoices(m.cards, m.t).length > 1 })),
-      discardTop: s.discard.length ? s.discard[s.discard.length - 1] : null,
+      discardTop: s.discard.length && s.phase !== 'ready' ? s.discard[s.discard.length - 1] : null,
+      discardHidden: s.phase === 'ready',
+      readyOk: s.phase === 'ready' ? s.players.map((pl, i) => !!(s.readyOk[i] || pl.bot || (s.autoSeats && s.autoSeats[i]))) : null,
       discardCount: s.discard.length,
       discardBy: s.discardBy,
       stockCount: s.stock.length,
@@ -1052,6 +1071,12 @@
       if (this.dead) return;
       const s = this.s, seq = s.seq;
       s.autoSeats = s.players.map((_, i) => !!this.isAuto(i));
+      if (s.phase === 'ready') {
+        // Abgemeldete/automatische Spieler zählen als bereit; online nach idleMs automatisch los
+        if (s.players.every((pl, i) => s.readyOk[i] || pl.bot || s.autoSeats[i])) { this._later(300, () => { if (s.seq === seq && s.phase === 'ready') { act(s, null, { type: 'readyGo' }); this.opts.onChange(); this._tick(); } }); return; }
+        if (s.opts.idleMs > 0) this._later(s.opts.idleMs, () => { if (s.seq === seq && s.phase === 'ready') { log(s, '⏰ Nicht alle haben „Bereit“ gedrückt – die Runde startet automatisch.'); act(s, null, { type: 'readyGo' }); this.opts.onChange(); this._tick(); } });
+        return;
+      }
       // Online: reagiert der Spieler am Zug nicht, spielt das Spiel nach idleMs für ihn weiter (Erinnerung im Client nach der Hälfte)
       const idleAuto = s.idleAutoTurn === s.turn;
       const idleCounts = s.opts.idleMs > 0 && (s.phase === 'draw' || s.phase === 'play') && !this.isAuto(s.current) && !idleAuto;

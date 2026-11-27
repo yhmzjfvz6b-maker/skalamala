@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo.svg';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.73 · 27.11.2026';
+  const VERSION = '1.74 · 27.11.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -488,6 +488,7 @@
     const me = v.seat, cur = v.players[v.current];
     const R = v.roundInfo;
     if (v.phase === 'roundEnd') return { t: 'Runde beendet', mine: false };
+    if (v.phase === 'ready') return { t: v.readyOk && v.readyOk[me] ? 'Warte, bis alle bereit sind …' : 'Karten sind verteilt – bist du bereit?', mine: !(v.readyOk && v.readyOk[me]) };
     if (v.phase === 'gameEnd') return { t: 'Spiel beendet', mine: false };
     if (v.phase === 'lastLay' && v.lastLay) {
       const w = v.players[v.lastLay.winner].name;
@@ -565,7 +566,7 @@
           <div class="lbl">Stapel</div>
         </div>
         <div class="pile ${canDraw && v.discardTop ? 'clickable' : ''} ${canDiscardTap ? 'clickable' : ''}" data-drop="discard" data-a="${canDraw ? 'takeDiscard' : canDiscardTap ? 'discardSel' : ''}">
-          ${cardHTML(v.discardTop)}
+          ${v.discardHidden ? `<div class="back"><img src="${EMBLEM}" alt=""></div>` : cardHTML(v.discardTop)}
           <div class="lbl">Ablage${v.discardTop ? ` (${v.discardCount})` : ''}</div>
         </div>
         ${knockBtn ? `<div class="knockbox">${knockBtn}</div>` : ''}
@@ -679,7 +680,7 @@
               <div class="dockslots">${slots}</div>
             </div>
           </div>
-          ${renderKnockPrompt(v)}${renderApprovePrompt(v)}
+          ${renderKnockPrompt(v)}${renderApprovePrompt(v)}${renderReadyPrompt(v)}
         </div>
         <div class="splitter" id="splitter" title="Ziehen, um die Breite zu ändern (Doppelklick: zurücksetzen)" aria-label="Breite ändern" role="separator"><span></span></div>
         <div class="side">
@@ -690,8 +691,21 @@
     layoutHand();
     placeKnockPrompt();
   }
+  function placeReadyPrompt() {
+    const rp = document.querySelector('.handzone .readyprompt');
+    if (!rp) return;
+    const hz = rp.closest('.handzone'), disc = hz && hz.querySelector('[data-drop="discard"]');
+    if (!disc) return;
+    const H = hz.getBoundingClientRect(), D = disc.getBoundingClientRect();
+    const left = D.right - H.left + 10, room = H.width - left - 6;
+    rp.style.left = left + 'px';
+    rp.style.width = Math.min(room, 620) + 'px';
+    rp.style.bottom = Math.max(6, H.bottom - D.bottom) + 'px';
+    rp.classList.toggle('narrow', room < 420);
+  }
   // Klopf-Fenster neben die Ablage legen – die Karte, um die geklopft wird, bleibt sichtbar
   function placeKnockPrompt() {
+    placeReadyPrompt();
     const kp = document.querySelector('.handzone .knockprompt.kbig');
     if (!kp) return;
     const hz = kp.closest('.handzone'), disc = hz && hz.querySelector('[data-drop="discard"]');
@@ -789,6 +803,18 @@
   }
   ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => { if (ui.view) render(); }));
 
+  // Rundenbeginn: alle bestätigen „Bereit“, dann wird die erste Karte aufgedeckt
+  function renderReadyPrompt(v) {
+    if (v.phase !== 'ready' || !v.readyOk) return '';
+    const R = v.roundInfo;
+    const mine = !!v.readyOk[v.seat];
+    const wait = v.players.filter((p, i) => !v.readyOk[i]).map((p, i) => p.name);
+    return `<div class="readyprompt">
+      <div class="rptext"><div class="rpround">Runde ${v.round + 1}: <b>${esc(R.title)}</b></div>
+      <div class="rpdetail">${esc(R.detail || '')}</div></div>
+      ${mine ? `<div class="rpwait">✓ Du bist bereit${wait.length ? ` – warte auf ${esc(wait.join(', '))}` : ''}</div>` : `<button class="btn primary rpbtn" data-a="ready">✓ Bereit</button>`}
+    </div>`;
+  }
   function renderKnockPrompt(v) {
     if (v.phase !== 'knock' || !v.knock.pending.includes(v.seat) || !ui.knockPrompt) return '';
     return `<div class="knockprompt kbig">
@@ -869,7 +895,7 @@
       </ul>
       <h3>Die 8 Runden</h3>
       <ol>${E.ROUNDS.map((r) => `<li><b>${esc(r.title)}</b> – ${esc(r.detail)}</li>`).join('')}</ol>
-      <p>Am Rundenende drückt <b>jeder Spieler „Weiter“</b> – sind alle bereit, beginnt die nächste Runde.</p>
+      <p>Zu Beginn jeder Runde werden die Karten verteilt und <b>jeder Spieler drückt „Bereit“</b>. Erst wenn alle bereit sind, wird die erste Karte der Ablage aufgedeckt und das Spiel beginnt.</p>
       <p><b>Hat jemand ausgemacht</b>, dürfen alle, die noch nicht ausgelegt haben, <b>noch schnell die Vorgabe auslegen</b> – aber nur genau die Vorgabe, nichts anlegen. Das passiert <b>automatisch</b>: Hat jemand die Vorgabe auf der Hand, wird sie für ihn ausgelegt – alle sehen es kurz auf dem Tisch, dann wird gezählt. Das spart Punkte.</p>
       <p>In Runde 7 und 8 muss man <b>aus der Hand ausmachen</b>: alle Karten auf einmal auslegen (höchstens eine bleibt zum Abwerfen übrig).</p>
       <h3>Punkte</h3>
@@ -908,7 +934,7 @@
       </ul>
       <h3>The 8 rounds</h3>
       <ol>${RT.map((t, i) => `<li><b>${t}</b> – ${RD[i]}</li>`).join('')}</ol>
-      <p>At the end of a round <b>every player presses „Next“</b> – when everyone is ready, the next round begins.</p>
+      <p>At the start of each round the cards are dealt and <b>every player presses „Ready“</b>. Only when everyone is ready is the first discard card turned over and play begins.</p>
       <p><b>When someone goes out</b>, everyone who hasn't melded yet may <b>still lay down the contract</b> – exactly the contract, no laying off. This happens <b>automatically</b>: if someone holds the contract, it is laid down for them – everyone sees it on the table briefly, then points are counted. That saves points.</p>
       <p>In rounds 7 and 8 you must <b>go out from your hand</b>: lay down all cards at once (at most one card is left to discard).</p>
       <h3>Points</h3>
@@ -946,11 +972,6 @@
   // „Weiter“: online bestätigt jeder Spieler, sind alle bereit, geht es los
   function nextRoundButton(v) {
     const label = `Weiter zu Runde ${v.round + 2} ▶`;
-    if (!v.multi || !v.ready) return `<button class="btn primary" data-a="nextRound">${label}</button>`;
-    if (v.ready[v.seat]) {
-      const wait = v.players.filter((p, i) => !v.ready[i] && p.connected !== false).map((p) => p.name);
-      return `<span class="badge gold" style="padding:8px 14px;font-size:.85rem">✓ Bereit${wait.length ? ' – warte auf ' + esc(wait.join(', ')) : ''}</span>`;
-    }
     return `<button class="btn primary" data-a="nextRound">${label}</button>`;
   }
 
@@ -1417,6 +1438,7 @@
       case 'sortRank': ui.sort = 'rank'; store.set('sort', 'rank'); return render();
       case 'sortAlt': ui.sort = ui.sort === 'alt' ? 'altd' : 'alt'; store.set('sort', ui.sort); return render();
       case 'fullscreen': toggleFullscreen(); return;
+      case 'ready': return ui.ctl.act({ type: 'ready' });
       case 'tipToggle': ui.tipSmall = !ui.tipSmall; store.set('tipSmall', ui.tipSmall); return render();
       case 'clearSel': ui.selected = []; return render();
       case 'drawStock': return ui.ctl.act({ type: 'drawStock' });
