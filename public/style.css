@@ -1285,3 +1285,11 @@ html[lang="ksh"] .pchip.me .pn::after { content: ' (do)'; }
   .handzone > .tipbar, .handzone > .pilerow { margin-right: 0 !important; }
   .handzone > .pilerow { flex-wrap: wrap; overflow: visible; row-gap: 14px; }
 }
+/* 1.81: Sortierknöpfe nebeneinander über den Sammelstapeln, Sammelstapel über die volle Breite */
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .handzone { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "tip tip bar" "prow prow prow" "hand hand hand" "piles dock dock"; }
+  .handzone > .handbar { flex-direction: row; align-items: center; align-self: center; justify-self: end; padding: 2px 0 4px 10px; gap: 10px; }
+  .handzone > .handbar > span:last-child { flex-direction: row; align-items: center; gap: 6px; }
+  .handzone > .handbar .sortbtn { width: auto; }
+}
