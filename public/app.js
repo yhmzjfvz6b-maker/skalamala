@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo.svg';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.78 · 29.11.2026';
+  const VERSION = '1.79 · 29.11.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -875,7 +875,14 @@
     const best = handFit(maxHandW, H, n);
     let wMin = maxHandW;
     for (let w = 200; w <= maxHandW; w += 8) if (handFit(w, H, n) >= best) { wMin = w; break; }
-    wMin = Math.min(maxHandW, Math.max(wMin, 800)); // Platz für Stapel, Ablage, Hinweise und Knöpfe darunter
+    // Sammelstapel sollen in einer Reihe Platz haben (plus Sortierknöpfe daneben)
+    let pilesW = 0;
+    const pr = document.getElementById('pilerow');
+    if (pr && pr.children.length > 1) {
+      const need = [...pr.children].reduce((a, c) => a + c.offsetWidth + 8, 0) + 8;
+      if (need > pr.clientWidth) pilesW = (el.clientWidth - padX) + (need - pr.clientWidth) + 24;
+    }
+    wMin = Math.min(maxHandW, Math.max(wMin, 800, pilesW)); // Platz für Stapel, Ablage, Hinweise und Knöpfe darunter
     let side = Math.round(mainW - SPW - extra - wMin - 8);
     side = Math.max(need, Math.min(side, Math.round(mainW * 0.55)));
     if (Math.abs(side - (ui.autoSideW || 0)) < 12) return;

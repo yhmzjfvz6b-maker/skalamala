@@ -1274,3 +1274,14 @@ html[lang="ksh"] .pchip.me .pn::after { content: ' (do)'; }
   .handzone > .dock .dockinfo { min-width: 210px; }
 }
 @media (max-width: 1599px) and (min-width: 640px) { .handzone > .dock .dockslots { display: none; } }
+/* 1.79: Sammelstapel in einem Bereich (umbrechen statt scrollen), Sortierknöpfe untereinander rechts daneben */
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .handzone { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "tip tip bar" "prow prow bar" "hand hand hand" "piles dock dock"; }
+  .handzone > .handbar { position: static; grid-area: bar; align-self: start; padding: 4px 0 4px 10px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  .handzone > .handbar > span:last-child { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  .handzone > .handbar .sortbtn { width: 100%; justify-content: center; }
+  .handzone > .handbar .hbinfo { text-align: center; }
+  .handzone > .tipbar, .handzone > .pilerow { margin-right: 0 !important; }
+  .handzone > .pilerow { flex-wrap: wrap; overflow: visible; row-gap: 14px; }
+}
