@@ -64,6 +64,7 @@
   // Ordnet eine Sequenz. alt=true: Farben abwechselnd rot/schwarz, beliebige Farben (Pik/Herz…)
   function arrangeRun(cards, alt, pref) {
     if (pref === 'wrap') return arrangeRunWrap(cards, alt);
+    if (typeof pref === 'string' && /^w\d+$/.test(pref)) return arrangeRunWrap(cards, alt, +pref.slice(1));
     const jokers = cards.filter((c) => c.joker);
     const nat = cards.filter((c) => !c.joker);
     // Joker sind beliebig einsetzbar – auch eine Sequenz nur aus Jokern ist erlaubt
@@ -115,7 +116,7 @@
   }
 
   // Sequenz „rundherum“: König darf vor das Ass, z. B. D-K-A-2-3 (höchstens 13 Karten)
-  function arrangeRunWrap(cards, alt) {
+  function arrangeRunWrap(cards, alt, lowN) {
     const jokers = cards.filter((c) => c.joker);
     const nat = cards.filter((c) => !c.joker);
     if (!nat.length || cards.length > 13) return null;
@@ -140,7 +141,10 @@
       const gaps = hi - lo + 1 - ps.length;
       if (gaps > jokers.length) continue;
       let extra = jokers.length - gaps;
+      let want = lowN || 0; // so viele übrige Joker vorne (vom Spieler gewählt)
+      while (want > 0 && extra > 0 && lo > 1 && hi - lo + 1 < 13) { lo--; extra--; want--; }
       while (extra > 0 && hi - lo + 1 < 13) { hi++; extra--; }
+      while (extra > 0 && lo > 1 && hi - lo + 1 < 13) { lo--; extra--; }
       if (extra > 0) continue;
       // nur „echte“ Rundherum-Folgen hier (lineare wurden oben schon geprüft)
       const out = [];
@@ -185,11 +189,17 @@
       seen.add(key);
       out.push({ pref: k, arr });
     }
-    const w = arrangeRunWrap(cards, t === 'A');
-    if (w && !seen.has(w.map((x) => x.rank).join(','))) out.push({ pref: 'wrap', arr: w });
+    for (let k = 0; k <= nj; k++) {
+      const w = arrangeRunWrap(cards, t === 'A', k);
+      if (!w) continue;
+      const key = w.map((x) => normPos(x.rank)).join(',');
+      if (seen.has(key) || seen.has(w.map((x) => x.rank).join(','))) continue;
+      seen.add(key);
+      out.push({ pref: 'w' + k, arr: w });
+    }
     return out;
   }
-  const meldPref = (a, i, mc) => (a && Array.isArray(a.jpref) && a.jpref[i] === 'wrap' ? 'wrap' : a && Array.isArray(a.jpref) && typeof a.jpref[i] === 'number' ? Math.max(0, Math.min(10, a.jpref[i] | 0)) : (mc[0].joker && !mc[mc.length - 1].joker ? 'low' : undefined));
+  const meldPref = (a, i, mc) => (a && Array.isArray(a.jpref) && (a.jpref[i] === 'wrap' || /^w\d$/.test(a.jpref[i])) ? a.jpref[i] : a && Array.isArray(a.jpref) && typeof a.jpref[i] === 'number' ? Math.max(0, Math.min(10, a.jpref[i] | 0)) : (mc[0].joker && !mc[mc.length - 1].joker ? 'low' : undefined));
 
   // Anlegen an eine Kombination. Eine einzelne Karte, die genau den Platz eines Jokers trifft,
   // ersetzt den Joker – der Joker geht zurück auf die Hand.
@@ -686,7 +696,7 @@
       if (!m) return 'Kombination nicht gefunden';
       if (!m.touch || m.touch.turn !== s.turn || m.touch.seat !== seat) return 'Umlegen geht nur bei Karten, die du in diesem Zug ausgelegt hast.';
       if (m.t !== 'S' && m.t !== 'A') return 'Nur bei Sequenzen kann der Joker umgesetzt werden.';
-      const pref = a.pref === 'wrap' ? 'wrap' : typeof a.pref === 'number' ? Math.max(0, Math.min(10, a.pref | 0)) : null;
+      const pref = a.pref === 'wrap' || /^w\d$/.test(a.pref) ? a.pref : typeof a.pref === 'number' ? Math.max(0, Math.min(10, a.pref | 0)) : null;
       if (pref == null) return 'Ungültig';
       const arr = validMeld(m.cards, m.t, 0, pref);
       if (!arr) return 'So passt der Joker nicht.';

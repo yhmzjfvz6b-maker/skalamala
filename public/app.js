@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo.svg';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.79 · 29.11.2026';
+  const VERSION = '1.80 · 29.11.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -1348,7 +1348,7 @@
     if (!types) return ui.ctl.act({ type: 'layDown', melds });
     const items = mcs.map((mc, i) => ({ t: types[i], opts: E.runChoices(mc, types[i]).map((o) => ({ value: o.pref, arr: o.arr })) }));
     if (!items.some((it) => it.opts.length > 1)) return ui.ctl.act({ type: 'layDown', melds });
-    pickJoker(items, (vals) => ui.ctl.act({ type: 'layDown', melds, jpref: vals.map((x) => (typeof x === 'number' || x === 'wrap' ? x : null)) }));
+    pickJoker(items, (vals) => ui.ctl.act({ type: 'layDown', melds, jpref: vals.map((x) => (typeof x === 'number' || (typeof x === 'string' && /^w/.test(x)) ? x : null)) }));
   }
   // Anlegen: Joker an eine Sequenz – vorne oder hinten?
   function layOffWithJoker(v, meldId, ids, pos) {
