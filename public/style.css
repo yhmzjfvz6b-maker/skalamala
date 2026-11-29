@@ -1263,3 +1263,14 @@ html[lang="ksh"] .pchip.me .pn::after { content: ' (do)'; }
   .handzone > .dock .actions { flex-wrap: nowrap; }
 }
 @media (max-width: 1279px) and (min-width: 640px) { .handzone > .dock .dockslots { display: none; } }
+/* 1.78: Stapel und Ablage unten nebeneinander im eigenen Bereich */
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .handzone { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "tip tip" "prow prow" "hand hand" "piles dock"; }
+  .handzone > .pilecol { align-self: end; margin: 4px 0 2px; padding: 8px 12px 4px; --pw: clamp(70px, min(5.6vw, 11vh), 92px); }
+  .handzone > .pilecol .piles { flex-direction: row; gap: 12px; align-items: center; }
+  .handzone > .dock { align-self: center; border-top: 0; }
+}
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .handzone > .dock .dockinfo { min-width: 210px; }
+}
+@media (max-width: 1599px) and (min-width: 640px) { .handzone > .dock .dockslots { display: none; } }
