@@ -1293,3 +1293,6 @@ html[lang="ksh"] .pchip.me .pn::after { content: ' (do)'; }
   .handzone > .handbar > span:last-child { flex-direction: row; align-items: center; gap: 6px; }
   .handzone > .handbar .sortbtn { width: auto; }
 }
+
+/* 1.82: Bilder in Karten nicht nativ ziehen */
+.card img, .back img, #pop img { -webkit-user-drag: none; user-drag: none; user-select: none; pointer-events: none; }

@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo.svg';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.81 · 29.11.2026';
+  const VERSION = '1.82 · 29.11.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -1293,6 +1293,8 @@
     render();
   }
   $app.addEventListener('pointerup', (e) => endDrag(e, false));
+  // Bilder in Karten (Joker-Emblem, S) nicht als Bild „mitziehen“ – das würde das Ablegen abbrechen
+  $app.addEventListener('dragstart', (e) => e.preventDefault());
   $app.addEventListener('pointercancel', (e) => endDrag(e, true));
 
   function toggleCard(id) {
