@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo.svg';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.76 · 29.11.2026';
+  const VERSION = '1.77 · 29.11.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -649,6 +649,7 @@
           <div class="txt"><div class="ttl">${esc(R.title)}</div><div class="det ${warn ? 'warn' : ''}">${esc(R.detail)}</div></div>
         </div>
         <div class="players">${players}</div>
+        <div class="handinfo" title="Deine Hand"><b>${v.hand.length} Karten · ${handPts} Pkt</b><span class="draghint">ziehen zum Sortieren</span></div>
         <div class="clocks" title="Spielzeit · Dauer des aktuellen Zugs"><span>⏱ <b id="gclock">${fmtClock(clockNow(v).game)}</b></span><span class="tclock">Zug <b id="tclock">${fmtClock(clockNow(v).turn)}</b></span></div>
         ${fsSupported() ? `<button class="btn icon ghost" data-a="fullscreen" aria-label="Vollbild" title="Vollbild">${document.fullscreenElement || document.webkitFullscreenElement ? '🗗' : '⛶'}</button>` : ''}
         <button class="btn icon ghost" data-a="scores" aria-label="Punkte">🏆</button>
@@ -659,7 +660,7 @@
       <div class="main" id="main" style="${(ui.autoSplit ? ui.autoSideW : ui.sideW) ? `--sidew:${ui.autoSplit ? ui.autoSideW : ui.sideW}px` : ''}">
         <div class="handzone">
           <div class="handbar">
-            <span>${v.hand.length} Karten · ${handPts} Pkt <span class="draghint">· ziehen zum Sortieren</span></span>
+            <span class="hbinfo">${v.hand.length} Karten · ${handPts} Pkt <span class="draghint">· ziehen zum Sortieren</span></span>
             <span>
               <button class="btn small sortbtn ${ui.sort === 'suit' ? 'on' : ''}" data-a="sortSuit">Farbe</button>
               <button class="btn small sortbtn ${ui.sort === 'rank' ? 'on' : ''}" data-a="sortRank">Wert</button>
@@ -670,12 +671,12 @@
           ${tipBar}
           ${pileRow}
           <div class="hand" id="hand">${handHTML}</div>
+          <div class="pilecol dockpiles">${piles}</div>
           <div class="dock">
             <div class="dockrow">
-              <div class="dockpiles">${piles}</div>
               <div class="dockmain">
-                <div class="status ${st.mine ? 'mine' : ''}">${esc(st.t)}</div>
-                <div class="lastlog">${esc(lastLog)}</div>
+                <div class="dockinfo"><div class="status ${st.mine ? 'mine' : ''}">${esc(st.t)}</div>
+                <div class="lastlog">${esc(lastLog)}</div></div>
                 ${staging}
                 <div class="actions">${actions.join('')}</div>
               </div>
@@ -699,11 +700,11 @@
     if (!rp) return;
     const hz = rp.closest('.handzone'), disc = hz && hz.querySelector('[data-drop="discard"]');
     if (!disc) return;
-    const H = hz.getBoundingClientRect(), D = disc.getBoundingClientRect();
-    const left = D.right - H.left + 10, room = H.width - left - 6;
+    const H = hz.getBoundingClientRect(), D = disc.getBoundingClientRect(), K = hz.querySelector('.dock').getBoundingClientRect();
+    const left = Math.max(D.right + 10, K.left) - H.left, room = H.width - left - 6;
     rp.style.left = left + 'px';
     rp.style.width = Math.min(room, 620) + 'px';
-    rp.style.bottom = Math.max(6, H.bottom - D.bottom) + 'px';
+    rp.style.bottom = Math.max(6, H.bottom - Math.max(D.bottom, K.bottom)) + 'px';
     rp.classList.toggle('narrow', room < 420);
   }
   // Klopf-Fenster neben die Ablage legen – die Karte, um die geklopft wird, bleibt sichtbar
@@ -714,13 +715,13 @@
     const hz = kp.closest('.handzone'), disc = hz && hz.querySelector('[data-drop="discard"]');
     if (!disc) return;
     disc.classList.add('kpglow');
-    const H = hz.getBoundingClientRect(), D = disc.getBoundingClientRect();
-    const left = D.right - H.left + 10, room = H.width - left - 6;
+    const H = hz.getBoundingClientRect(), D = disc.getBoundingClientRect(), K = hz.querySelector('.dock').getBoundingClientRect();
+    const left = Math.max(D.right + 10, K.left) - H.left, room = H.width - left - 6;
     if (room >= 180) {
       kp.classList.add('beside');
       kp.style.left = left + 'px';
       kp.style.width = Math.min(room, 640) + 'px';
-      kp.style.bottom = Math.max(6, H.bottom - D.bottom) + 'px';
+      kp.style.bottom = Math.max(6, H.bottom - Math.max(D.bottom, K.bottom)) + 'px';
       kp.classList.toggle('narrow', room < 420);
     } else {
       // zu wenig Platz daneben: über die Stapel legen statt darauf

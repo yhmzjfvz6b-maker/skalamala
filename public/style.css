@@ -1215,3 +1215,51 @@ html[lang="ksh"] .pchip.me .pn::after { content: ' (do)'; }
 .meld .card.joker.jrep .ci .js, .staged .card.joker.jrep .ci .js { color: #7b2fd0; font-size: 1.05em; }
 .meld .card.joker:not(.jrep) .rep, .staged .card.joker:not(.jrep) .rep { color: #7b2fd0 !important; font-weight: 900; top: 6% !important; left: 9% !important; }
 .meld .card.joker:not(.jrep) .jci, .staged .card.joker:not(.jrep) .jci { display: none !important; }
+
+/* 1.77: Stapel & Ablage als eigener Bereich, Hinweiszeile flacher, Hand-Info oben in der Kopfzeile */
+.handzone { display: grid !important; position: relative; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "bar bar" "tip tip" "prow prow" "hand hand" "piles dock"; column-gap: 8px; }
+.handzone > .handbar { grid-area: bar; }
+.handzone > .tipbar { grid-area: tip; }
+.handzone > .pilerow { grid-area: prow; }
+.handzone > .hand { grid-area: hand; min-height: 0; }
+.handzone > .pilecol { grid-area: piles; align-self: center; }
+.handzone > .dock { grid-area: dock; min-width: 0; }
+.dockmain .dockinfo { min-width: 0; }
+.topbar .handinfo { display: none; }
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .handzone { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "tip tip" "prow prow" "piles hand" "piles dock"; column-gap: 12px; }
+  /* Sortierknöpfe oben rechts, Hand-Info wandert in die Kopfzeile */
+  .handzone > .handbar { position: absolute; top: 8px; right: 10px; z-index: 6; padding: 0; }
+  .handzone > .handbar .hbinfo { display: none; }
+  .handzone > .tipbar, .handzone > .pilerow { margin-right: 330px; }
+  .handzone > .pilerow { min-height: 44px; }
+  .topbar .handinfo { display: flex; flex-direction: column; flex: none; line-height: 1.2; font-size: .85rem; color: var(--muted); padding: 0 6px; white-space: nowrap; }
+  .topbar .handinfo b { color: #fff; font-size: .95rem; }
+  .topbar .handinfo .draghint { font-size: .75rem; }
+  /* eigener Bereich für Stapel und Ablage, links neben den Handkarten */
+  .handzone > .pilecol { align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 6px 0 6px;
+    background: rgba(7,26,92,.35); border: 2px solid var(--line); border-radius: 18px; padding: 10px 10px; --pw: clamp(76px, min(6.8vw, 15vh), 112px); }
+  .handzone > .pilecol .piles { flex-direction: column; gap: 14px; align-items: center; }
+  /* Hinweis- und Knopfzeile flach: Text links, Knöpfe rechts in einer Reihe */
+  .handzone > .dock { margin-top: 0; padding: 4px 2px 0; }
+  .handzone > .dock .dockmain { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .handzone > .dock .dockinfo { flex: 1 1 260px; text-align: left; }
+  .handzone > .dock .dockinfo .status { text-align: left; }
+  .handzone > .dock .dockinfo .lastlog { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .handzone > .dock .actions { flex: 0 0 auto; padding: 2px 0; justify-content: flex-end; }
+  .handzone > .dock .dockslots .slots { flex-direction: row; flex-wrap: wrap; }
+}
+@media (max-width: 1279px) and (min-width: 640px) {
+  .topbar .handinfo { display: none !important; }
+  .handzone > .handbar .hbinfo { display: inline !important; align-self: center; margin-right: 6px; white-space: nowrap; }
+  .handzone > .handbar .hbinfo .draghint { display: none; }
+  .handzone > .tipbar, .handzone > .pilerow { margin-right: 470px; }
+}
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .handzone > .dock .dockmain { flex-wrap: nowrap; }
+  .handzone > .dock .dockinfo { flex: 1 1 0; }
+  .handzone > .dock .actions { flex-wrap: nowrap; }
+}
+@media (max-width: 1279px) and (min-width: 640px) { .handzone > .dock .dockslots { display: none; } }
