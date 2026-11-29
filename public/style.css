@@ -1201,3 +1201,17 @@ html[lang="ksh"] .pchip.me .pn::after { content: ' (do)'; }
 .readyprompt.narrow .rpround { font-size: .95rem; }
 .readyprompt.narrow .rpbtn { font-size: 1.1rem; padding: 10px 8px; }
 .readyprompt.narrow .rpwait { max-width: none; font-size: .85rem; }
+/* 1.76: Joker in der Auslage deutlich hervorheben – goldene Karte, lila Rand, Leuchten, Joker-Emblem */
+.meld .card.joker, .staged .card.joker {
+  background: linear-gradient(165deg, #fff6cf 0%, #ffe07a 55%, #ffc93a 100%) !important;
+  border: 3px solid #7b2fd0 !important;
+  box-shadow: 0 0 0 2px #ffd23f, 0 0 14px 3px rgba(255, 210, 63, .85), -1px 0 3px rgba(0,0,0,.3) !important;
+}
+.meld .card.joker .jk, .staged .card.joker .jk {
+  display: block !important; position: absolute; inset: auto; left: 5%; bottom: 7%; width: calc(var(--cw) * .38); opacity: 1 !important; z-index: 3;
+}
+.meld .card.joker .jk img, .staged .card.joker .jk img { width: 100%; height: auto; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.meld .card.joker .jk em, .staged .card.joker .jk em { display: none !important; }
+.meld .card.joker.jrep .ci .js, .staged .card.joker.jrep .ci .js { color: #7b2fd0; font-size: 1.05em; }
+.meld .card.joker:not(.jrep) .rep, .staged .card.joker:not(.jrep) .rep { color: #7b2fd0 !important; font-weight: 900; top: 6% !important; left: 9% !important; }
+.meld .card.joker:not(.jrep) .jci, .staged .card.joker:not(.jrep) .jci { display: none !important; }
