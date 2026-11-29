@@ -258,6 +258,7 @@
     [/2–6 Spieler\. Warte, bis alle drin sind, und starte dann\./g, '2–6 players. Wait until everyone has joined, then start.'],
     [/Warte, bis der Gastgeber das Spiel startet…/g, 'Waiting for the host to start the game…'],
     [/Raum verlassen/g, 'Leave room'],
+    [/Spielfeld-Breite automatisch optimal einstellen/g, 'Adjust the table width automatically'], [/Breite fest eingestellt\. Automatisch wieder einschalten: Doppelklick auf den Trenner oder im Menü ☰\./g, 'Width fixed. To switch back to automatic: double-click the divider or use the menu ☰.'],
     [/^✓ Bereit$/g, '✓ Ready'], [/✓ Du bist bereit/g, "✓ You're ready"], [/ – warte auf /g, ' – waiting for '], [/Warte, bis alle bereit sind …/g, 'Waiting until everyone is ready …'], [/Karten sind verteilt – bist du bereit\?/g, 'Cards are dealt – are you ready?'], [/Warte, bis alle bereit sind\./g, 'Wait until everyone is ready.'],
     [new RegExp('✅ Alle bereit – die erste Karte wird aufgedeckt: (.+?)\\. ' + N + ' beginnt\\.', 'g'), '✅ Everyone is ready – the first card is turned over: $1. $2 starts.'],
     [/⏰ Nicht alle haben „Bereit“ gedrückt – die Runde startet automatisch\./g, '⏰ Not everyone pressed „Ready“ – the round starts automatically.'],

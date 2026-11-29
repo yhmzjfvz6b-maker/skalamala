@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo.svg';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.74 · 27.11.2026';
+  const VERSION = '1.75 · 29.11.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -189,6 +189,8 @@
     lang: store.get('lang', 'de'),
     sort: store.get('sort', 'suit'),
     sideW: store.get('sideW', 0),
+    autoSplit: store.get('autoSplit', true),
+    autoSideW: 0,
     order: [], orderRound: -1, dragging: false, pendingRender: false,
     ctl: null,
     view: null,
@@ -654,7 +656,7 @@
         <button class="btn icon ghost" data-a="menu" aria-label="Menü">☰</button>
         <button class="btn icon danger exitbtn" data-a="leaveAsk" aria-label="Spiel verlassen" title="Spiel verlassen">⏻</button>
       </div>
-      <div class="main" id="main" style="${ui.sideW ? `--sidew:${ui.sideW}px` : ''}">
+      <div class="main" id="main" style="${(ui.autoSplit ? ui.autoSideW : ui.sideW) ? `--sidew:${ui.autoSplit ? ui.autoSideW : ui.sideW}px` : ''}">
         <div class="handzone">
           <div class="handbar">
             <span>${v.hand.length} Karten · ${handPts} Pkt <span class="draghint">· ziehen zum Sortieren</span></span>
@@ -682,13 +684,14 @@
           </div>
           ${renderKnockPrompt(v)}${renderApprovePrompt(v)}${renderReadyPrompt(v)}
         </div>
-        <div class="splitter" id="splitter" title="Ziehen, um die Breite zu ändern (Doppelklick: zurücksetzen)" aria-label="Breite ändern" role="separator"><span></span></div>
+        <div class="splitter" id="splitter" title="Ziehen: Breite selbst einstellen · Doppelklick: wieder automatisch" aria-label="Breite ändern" role="separator"><span></span></div>
         <div class="side">
           <div class="tablezone">${meldArea}</div>
         </div>
       </div>
     </div>`;
     layoutHand();
+    autoSplitLayout();
     placeKnockPrompt();
   }
   function placeReadyPrompt() {
@@ -835,6 +838,50 @@
   }, 100);
 
   // Handkarten so groß wie möglich in die große Fläche einpassen
+  // Kartengröße für eine Handbreite W (gleiche Rechnung wie layoutHand)
+  function handFit(W, H, n) {
+    const gap = W < 520 ? 6 : 10, maxCw = W < 520 ? 104 : 170;
+    for (let c = maxCw; c >= 34; c -= 2) {
+      const cols = Math.max(1, Math.floor((W + gap) / (c + gap)));
+      const rows = Math.ceil(n / cols);
+      if (rows * c * 1.42 + (rows - 1) * gap <= H) return c;
+    }
+    return 34;
+  }
+  // Trenner automatisch optimal: Handkarten so groß wie möglich, der Rest gehört der Auslage (die mindestens ihre längste Kombination zeigen kann)
+  function autoSplitLayout() {
+    if (!ui.autoSplit || ui.dragSplit) return;
+    const main = document.getElementById('main'), sp = document.getElementById('splitter'), el = document.getElementById('hand');
+    if (!main || !sp || !el || !sp.offsetParent || !ui.view) return;
+    const n = el.children.length;
+    if (!n) return;
+    const cs = getComputedStyle(el);
+    const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
+    const H = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2;
+    const hz = el.closest('.handzone');
+    const extra = hz.getBoundingClientRect().width - (el.clientWidth - padX);
+    const mainW = main.clientWidth, SPW = 14;
+    const mw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mw')) || 64;
+    const melds = ui.view.melds || [];
+    const meldW = (k) => mw + (k - 1) * mw * 0.48 + 30;
+    const longest = melds.reduce((a, m) => Math.max(a, meldW(m.cards.length)), 0);
+    const avg = melds.length ? melds.reduce((a, m) => a + meldW(m.cards.length), 0) / melds.length : 0;
+    let need = Math.max(280, longest + 40);
+    if (melds.length > 2) need = Math.max(need, Math.min(mainW * 0.5, avg * 2 + 60));
+    need = Math.min(need, mainW - SPW - 420);
+    const maxHandW = mainW - SPW - need - extra;
+    if (maxHandW < 200) return;
+    const best = handFit(maxHandW, H, n);
+    let wMin = maxHandW;
+    for (let w = 200; w <= maxHandW; w += 8) if (handFit(w, H, n) >= best) { wMin = w; break; }
+    wMin = Math.min(maxHandW, Math.max(wMin, 700)); // Platz für Stapel, Ablage, Hinweise und Knöpfe darunter
+    let side = Math.round(mainW - SPW - extra - wMin - 8);
+    side = Math.max(need, Math.min(side, Math.round(mainW * 0.55)));
+    if (Math.abs(side - (ui.autoSideW || 0)) < 12) return;
+    ui.autoSideW = side;
+    main.style.setProperty('--sidew', side + 'px');
+    layoutHand();
+  }
   function layoutHand() {
     const el = document.getElementById('hand');
     if (!el) return;
@@ -854,7 +901,7 @@
     el.style.setProperty('--cw', cw + 'px');
     el.style.setProperty('--hg', gap + 'px');
   }
-  window.addEventListener('resize', layoutHand);
+  window.addEventListener('resize', () => { ui.autoSideW = 0; layoutHand(); autoSplitLayout(); });
 
   // ---------- Dialoge ----------
   // Sprache: Übersetzung der Anzeige + englische Kartenwerte (J/Q statt B/D)
@@ -1080,6 +1127,7 @@
     if (!sp) return;
     const main = document.getElementById('main');
     split = { pid: e.pointerId, main };
+    ui.dragSplit = true;
     try { sp.setPointerCapture(e.pointerId); } catch (err) {}
     sp.classList.add('active');
     e.preventDefault();
@@ -1095,15 +1143,17 @@
   const endSplit = (e) => {
     if (!split || e.pointerId !== split.pid) return;
     split = null;
+    ui.dragSplit = false;
     const sp = document.getElementById('splitter'); if (sp) sp.classList.remove('active');
     store.set('sideW', ui.sideW);
+    if (ui.autoSplit) { ui.autoSplit = false; store.set('autoSplit', false); toast('Breite fest eingestellt. Automatisch wieder einschalten: Doppelklick auf den Trenner oder im Menü ☰.'); }
     layoutHand();
   };
   $app.addEventListener('pointerup', endSplit);
   $app.addEventListener('pointercancel', endSplit);
   $app.addEventListener('dblclick', (e) => {
     if (!e.target.closest('#splitter')) return;
-    ui.sideW = 0; store.set('sideW', 0); render();
+    ui.sideW = 0; store.set('sideW', 0); ui.autoSplit = true; ui.autoSideW = 0; store.set('autoSplit', true); render();
   });
 
   // ---------- Ziehen & Ablegen der Handkarten ----------
@@ -1426,12 +1476,14 @@
       case 'menu':
         return openModal(`<button class="btn small ghost close" data-close>Schließen</button><h2>Menü</h2>
           <label class="toggle"><input type="checkbox" id="kp2" ${ui.knockPrompt ? 'checked' : ''}> Bei fremden Zügen fragen, ob ich klopfen will</label>
+          <label class="toggle"><input type="checkbox" id="autosplit" ${ui.autoSplit ? 'checked' : ''}> Spielfeld-Breite automatisch optimal einstellen</label>
           <div style="margin-top:10px">${soundControls()}</div>
           <div class="row" style="margin-top:10px"><span>Sprache</span><div class="modesel" data-nok><button class="btn small ${ui.lang === 'de' ? 'on' : ''}" data-a="langDe">Deutsch</button><button class="btn small ${ui.lang === 'ksh' ? 'on' : ''}" data-a="langKsh">Kölsch</button><button class="btn small ${ui.lang === 'en' ? 'on' : ''}" data-a="langEn">English</button></div></div>
           <div class="row" style="margin-top:14px"><button class="btn small" data-a="rules">📜 Spielregeln</button></div>
           <h3>Verlauf</h3><ul class="loglist">${v.log.slice().reverse().map((l) => `<li>${esc(l.msg)}</li>`).join('')}</ul>
           <div class="divider"></div><button class="btn danger" data-a="leave">Spiel verlassen</button><p class="hint">Version ${VERSION}</p>`, (e) => {
           if (e.target.id === 'kp2') { ui.knockPrompt = e.target.checked; store.set('knockPrompt', ui.knockPrompt); }
+          if (e.target.id === 'autosplit') { ui.autoSplit = e.target.checked; ui.autoSideW = 0; store.set('autoSplit', ui.autoSplit); render(); }
           onModalClick(e);
         });
       case 'sortSuit': ui.sort = 'suit'; store.set('sort', 'suit'); return render();
