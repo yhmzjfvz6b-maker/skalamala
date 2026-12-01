@@ -171,8 +171,24 @@
       const r = nat.length ? nat[0].rank : 0; // nur Joker: Wert noch offen
       return nat.concat(cards.filter((c) => c.joker)).map((c) => ({ card: c, rank: r }));
     }
-    if (t === 'S' || t === 'A') return arrangeRun(cards, t === 'A', pref);
+    if (t === 'S' || t === 'A') {
+      // In Sequenzen höchstens 2 Joker direkt nebeneinander – sonst eine andere Verteilung der Joker suchen
+      const alt = t === 'A';
+      const first = arrangeRun(cards, alt, pref);
+      if (first && jRunOk(first)) return first;
+      const prefs = [];
+      for (let k = 0; k <= nj; k++) prefs.push(k);
+      for (let k = 0; k <= nj; k++) prefs.push('w' + k);
+      for (const p of prefs) { const a = arrangeRun(cards, alt, p); if (a && jRunOk(a)) return a; }
+      return null;
+    }
     return null;
+  }
+  // höchstens 2 Joker direkt hintereinander
+  function jRunOk(arr) {
+    let n = 0;
+    for (const x of arr) { n = x.card.joker ? n + 1 : 0; if (n > 2) return false; }
+    return true;
   }
 
   // Wofür können die Joker einer Sequenz stehen? Liefert die verschiedenen Möglichkeiten (je Anzahl Joker vorne)
@@ -183,7 +199,7 @@
     const out = [], seen = new Set();
     for (let k = 0; k <= nj; k++) {
       const arr = arrangeRun(cards, t === 'A', k);
-      if (!arr) continue;
+      if (!arr || !jRunOk(arr)) continue;
       const key = arr.map((x) => x.rank).join(',');
       if (seen.has(key)) continue;
       seen.add(key);
@@ -191,7 +207,7 @@
     }
     for (let k = 0; k <= nj; k++) {
       const w = arrangeRunWrap(cards, t === 'A', k);
-      if (!w) continue;
+      if (!w || !jRunOk(w)) continue;
       const key = w.map((x) => normPos(x.rank)).join(',');
       if (seen.has(key) || seen.has(w.map((x) => x.rank).join(','))) continue;
       seen.add(key);
@@ -238,6 +254,13 @@
     return nat.every((o) => sameRank(o.c.rank, o.p) && (m.t === 'S' ? o.c.suit === nat[0].c.suit : (isRed(o.c) === isRed(nat[0].c)) === (Math.abs(o.p - nat[0].p) % 2 === 0)));
   }
   function layOffResult(m, cards, pos) {
+    const r = layOffRaw(m, cards, pos);
+    if (!r || (m.t !== 'S' && m.t !== 'A') || jRunOk(r.arr)) return r;
+    // drei Joker nebeneinander? dann am anderen Ende versuchen
+    const o = layOffRaw(m, cards, pos === 'start' ? 'end' : 'start');
+    return o && jRunOk(o.arr) ? o : null;
+  }
+  function layOffRaw(m, cards, pos) {
     if (cards.length === 1 && !cards[0].joker) {
       const c = cards[0];
       for (let i = 0; i < m.cards.length; i++) {
@@ -833,7 +856,10 @@
               (slot.t === 'S' ? x.suit === v.su : (isRed(x) ? 1 : 0) === (p + v.par) % 2));
             if (c) chosen.push(c); else missing++;
           }
-          if (missing <= jokers.length && chosen.length > missing) out.push({ cards: chosen.concat(jokers.slice(0, missing)), cost: missing, val: lo });
+          if (missing <= jokers.length && chosen.length > missing) {
+            const cs = chosen.concat(jokers.slice(0, missing));
+            if (missing < 3 || validMeld(cs, slot.t)) out.push({ cards: cs, cost: missing, val: lo }); // keine 3 Joker nebeneinander
+          }
         }
       }
     }

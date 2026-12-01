@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo.svg';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.82 · 29.11.2026';
+  const VERSION = '1.83 · 01.12.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -942,7 +942,7 @@
         <li><b>Gruppe:</b> gleiche Werte, z. B. 3 Zehnen (Farben egal).</li>
         <li><b>Sequenz (Straße):</b> mind. 4 aufeinanderfolgende Karten derselben Farbe, z. B. ♠10 B D K. Das Ass zählt hoch (D-K-A) oder niedrig (A-2-3) – auch rundherum ist erlaubt (K-A-2).</li>
         <li><b>Skalamala:</b> 10er-Sequenz, abwechselnd rot – schwarz (2 rot, 3 schwarz, 4 rot …).</li>
-        <li><b>Joker</b> ersetzen jede beliebige Karte – in jeder Kombination muss aber mindestens <b>eine echte Karte mehr</b> liegen als Joker (2 Karten + 1 Joker, 3 Karten + 2 Joker …).</li>
+        <li><b>Joker</b> ersetzen jede beliebige Karte – in jeder Kombination muss aber mindestens <b>eine echte Karte mehr</b> liegen als Joker (2 Karten + 1 Joker, 3 Karten + 2 Joker …). In einer <b>Sequenz</b> dürfen höchstens <b>2 Joker direkt nebeneinander</b> liegen.</li>
         <li><b>Joker in einer Sequenz:</b> Kann der Joker für verschiedene Karten stehen (vorne oder hinten), fragt das Spiel beim Auslegen und Anlegen, wofür er stehen soll – einfach die gewünschte Reihenfolge antippen.</li>
         <li><b>Joker tauschen:</b> Nach dem ersten Auslegen darfst du die passende echte Karte auf den Platz eines Jokers legen. Bei einer <b>Gruppe</b> gibt es den Joker aber erst, wenn danach <b>alle vier Farben</b> (♥ ♦ ♣ ♠) echt in der Gruppe liegen – vorher wird die Karte nur angelegt. Der Joker kommt auf deine Hand. Ob er im selben Zug wieder angelegt werden muss oder auf der Hand bleiben darf, legt die Einstellung <b>Getauschter Joker</b> fest (Standard: er darf auf der Hand bleiben).</li>
         <li>Beim <b>ersten Auslegen</b> wird <b>genau die Vorgabe</b> ausgelegt – z. B. in Runde 1 genau eine Gruppe aus 3 Karten und eine Sequenz aus 4 Karten. Steht „mind.“ dabei, darf die Kombination länger sein.</li>
@@ -981,7 +981,7 @@
         <li><b>Group:</b> cards of the same rank, e.g. three 10s (suits don't matter).</li>
         <li><b>Run:</b> at least 4 consecutive cards of the same suit, e.g. ♠10 J Q K. The ace counts high (Q-K-A) or low (A-2-3) – wrapping around is allowed too (K-A-2).</li>
         <li><b>Skalamala:</b> 10-card run alternating red – black (2 red, 3 black, 4 red …).</li>
-        <li><b>Jokers</b> replace any card – but every meld needs at least <b>one more real card</b> than jokers (2 cards + 1 joker, 3 cards + 2 jokers …).</li>
+        <li><b>Jokers</b> replace any card – but every meld needs at least <b>one more real card</b> than jokers (2 cards + 1 joker, 3 cards + 2 jokers …). In a <b>run</b> at most <b>2 jokers may lie next to each other</b>.</li>
         <li><b>Laying a joker on a run:</b> drag the joker onto the left or right half of the run – that's where it goes (front or back). For your first meld: if the joker is first in the collect pile, it goes to the start of the run.</li>
         <li><b>Swapping a joker:</b> after your first meld you may place the matching real card on a joker's spot. In a <b>group</b> you only get the joker once <b>all four suits</b> (♥ ♦ ♣ ♠) lie there as real cards – until then the card is simply laid off. The joker goes to your hand. Whether it must be laid off again in the same turn or may stay in your hand is set by the <b>swapped joker</b> setting (default: it may stay in your hand).</li>
         <li>For your <b>first meld</b> you lay down <b>exactly the contract</b> – e.g. in round 1 exactly a group of 3 cards and a run of 4 cards. If it says „at least“, the meld may be longer.</li>
