@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo.svg';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.83 · 01.12.2026';
+  const VERSION = '1.84 · 08.12.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -693,7 +693,15 @@
     </div>`;
     layoutHand();
     autoSplitLayout();
+    fitPileRow();
     placeKnockPrompt();
+  }
+  // Sammelstapel: in einer Reihe, nur wenn sie nicht passen umbrechen (Safari streckt sonst die Stapel in die Höhe)
+  function fitPileRow() {
+    const pr = document.getElementById('pilerow');
+    if (!pr) return;
+    pr.classList.remove('wrap');
+    if (pr.scrollWidth > pr.clientWidth + 2) pr.classList.add('wrap');
   }
   function placeReadyPrompt() {
     const rp = document.querySelector('.handzone .readyprompt');
@@ -909,7 +917,7 @@
     el.style.setProperty('--cw', cw + 'px');
     el.style.setProperty('--hg', gap + 'px');
   }
-  window.addEventListener('resize', () => { ui.autoSideW = 0; layoutHand(); autoSplitLayout(); });
+  window.addEventListener('resize', () => { ui.autoSideW = 0; layoutHand(); autoSplitLayout(); fitPileRow(); });
 
   // ---------- Dialoge ----------
   // Sprache: Übersetzung der Anzeige + englische Kartenwerte (J/Q statt B/D)

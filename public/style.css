@@ -1296,3 +1296,11 @@ html[lang="ksh"] .pchip.me .pn::after { content: ' (do)'; }
 
 /* 1.82: Bilder in Karten nicht nativ ziehen */
 .card img, .back img, #pop img { -webkit-user-drag: none; user-drag: none; user-select: none; pointer-events: none; }
+
+/* 1.84: Sammelstapel nie in die Höhe strecken (Safari/iPad) */
+.pilerow { align-items: flex-start !important; align-content: flex-start !important; }
+.pilerow > .spile, .pilerow > * { align-self: flex-start !important; }
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .handzone > .pilerow { flex-wrap: nowrap; overflow: hidden; }
+  .handzone > .pilerow.wrap { flex-wrap: wrap; }
+}
