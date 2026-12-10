@@ -1327,3 +1327,9 @@ h2.gowin { font-size: 1.7rem; color: var(--yellow); margin: 8px 0 4px; }
 .gobanner .gob1 { font-family: var(--display); font-size: clamp(2rem, 5vw, 3rem); line-height: 1; animation: gopulse 1.2s ease-in-out infinite alternate; }
 .gobanner .gob2 { font-size: 1.15rem; margin-top: 8px; }
 .gobanner .btn:not(.primary) { background: #13207a; color: #fff; }
+
+/* 1.87: neues Logo (1000 × 673) */
+.logo img, .lobbylogo { aspect-ratio: 1000 / 673 !important; animation: none; }
+.home .logo { width: min(260px, 56vw, calc(22vh * 1.49)) !important; }
+@media (min-width: 900px) { .home .logo { width: min(280px, 22vw, calc(24vh * 1.49)) !important; } }
+.lobbylogo { width: min(300px, 70vw) !important; }

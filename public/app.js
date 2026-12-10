@@ -2,9 +2,9 @@
 (function () {
   'use strict';
   const E = window.Skalamala;
-  const LOGO = 'logo.svg';
+  const LOGO = 'logo2.webp';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.86 · 10.12.2026';
+  const VERSION = '1.87 · 10.12.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -373,7 +373,7 @@
     <div class="home">
       <div class="logo">
         <div class="burst"></div>
-        <img src="${LOGO}" alt="Skalamala – Das verrückte Kartenspiel" width="1260" height="600">
+        <img src="${LOGO}" alt="Skalamala – Das verrückte Kartenspiel" width="1000" height="673">
         <h1 class="sr">Skalamala</h1>
       </div>
       <p class="tagline">8 Runden · wer am wenigsten Punkte hat, gewinnt!</p>
