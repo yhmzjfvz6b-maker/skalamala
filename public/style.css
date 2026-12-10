@@ -1304,3 +1304,9 @@ html[lang="ksh"] .pchip.me .pn::after { content: ' (do)'; }
   .handzone > .pilerow { flex-wrap: nowrap; overflow: hidden; }
   .handzone > .pilerow.wrap { flex-wrap: wrap; }
 }
+/* 1.85: Startseite – Logo-Bereich deutlich kleiner */
+.home .logo { width: min(300px, 64vw, calc(18vh * 2.1)) !important; margin-top: 4px; }
+@media (min-width: 900px) { .home .logo { width: min(320px, 24vw, calc(20vh * 2.1)) !important; } }
+.home .tagline { font-size: .95rem; margin: -2px 0 2px; }
+.home { gap: 8px; }
+.home .logo .burst, .home .tagline { display: none !important; }
