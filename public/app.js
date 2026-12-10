@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo.svg';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.85 · 10.12.2026';
+  const VERSION = '1.86 · 10.12.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -491,7 +491,7 @@
     const R = v.roundInfo;
     if (v.phase === 'roundEnd') return { t: 'Runde beendet', mine: false };
     if (v.phase === 'ready') return { t: v.readyOk && v.readyOk[me] ? 'Warte, bis alle bereit sind …' : 'Karten sind verteilt – bist du bereit?', mine: !(v.readyOk && v.readyOk[me]) };
-    if (v.phase === 'gameEnd') return { t: 'Spiel beendet', mine: false };
+    if (v.phase === 'gameEnd') return { t: '🏁 Spiel vorbei – alle 8 Runden gespielt', mine: true };
     if (v.phase === 'lastLay' && v.lastLay) {
       const w = v.players[v.lastLay.winner].name;
       if (v.lastLay.pending.includes(me)) return { t: `🎉 ${w} hat ausgemacht! Du darfst noch die Vorgabe auslegen – nur die Vorgabe, nichts anlegen.`, mine: true };
@@ -683,7 +683,7 @@
               <div class="dockslots">${slots}</div>
             </div>
           </div>
-          ${renderKnockPrompt(v)}${renderApprovePrompt(v)}${renderReadyPrompt(v)}
+          ${renderKnockPrompt(v)}${renderApprovePrompt(v)}${renderReadyPrompt(v)}${renderGameOver(v)}
         </div>
         <div class="splitter" id="splitter" title="Ziehen: Breite selbst einstellen · Doppelklick: wieder automatisch" aria-label="Breite ändern" role="separator"><span></span></div>
         <div class="side">
@@ -815,6 +815,13 @@
   }
   ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => { if (ui.view) render(); }));
 
+  // Spielende: deutlich über dem Tisch anzeigen
+  function renderGameOver(v) {
+    if (v.phase !== 'gameEnd') return '';
+    const w = v.players.map((p, i) => ({ p, i })).sort((a, b) => a.p.total - b.p.total)[0];
+    return `<div class="gobanner"><div class="gob1">🏁 Spiel vorbei!</div><div class="gob2">🏆 <b>${esc(w.p.name)}</b> gewinnt mit ${w.p.total} Punkten</div>
+      <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn primary" data-a="showResult">Endergebnis</button>${(v.host === v.seat || v.host == null) ? '<button class="btn" data-a="again">Neues Spiel</button>' : ''}</div></div>`;
+  }
   // Rundenbeginn: alle bestätigen „Bereit“, dann wird die erste Karte aufgedeckt
   function renderReadyPrompt(v) {
     if (v.phase !== 'ready' || !v.readyOk) return '';
@@ -1020,8 +1027,13 @@
     if (over) {
       const ranking = v.players.map((p, i) => ({ p, i })).sort((a, b) => a.p.total - b.p.total);
       const w = ranking[0];
-      head = `<h2>🏆 ${esc(w.p.name)} gewinnt!</h2><p>Mit nur <b>${w.p.total} Punkten</b> nach 8 Runden.</p>
-        <div class="res">${ranking.map((x, k) => `<div class="r ${k === 0 ? 'win' : ''}"><span class="nm">${k + 1}. ${esc(x.p.name)}</span><span class="cards"></span><span class="pts">${x.p.total}</span></div>`).join('')}</div>`;
+      const medal = ['🥇', '🥈', '🥉'];
+      const conf = Array.from({ length: 36 }, (_, k) => `<i style="left:${(k * 37) % 100}%;animation-delay:${(k % 9) * 0.18}s;background:${['#ffd23f', '#e3262b', '#2b55e6', '#1e9a57', '#ff7ac8', '#fff'][k % 6]};transform:rotate(${k * 23}deg)"></i>`).join('');
+      head = `<div class="gameover"><div class="confetti">${conf}</div>
+          <div class="go1">🏁 Spiel vorbei!</div>
+          <div class="go2">Alle 8 Runden sind gespielt.</div></div>
+        <h2 class="gowin">🏆 ${esc(w.p.name)} gewinnt!</h2><p>Mit nur <b>${w.p.total} Punkten</b> nach 8 Runden.${lr.winner != null ? ` In der letzten Runde hat <b>${esc(v.players[lr.winner].name)}</b> ausgemacht.` : ''}</p>
+        <div class="res">${ranking.map((x, k) => `<div class="r ${k === 0 ? 'win' : ''}"><span class="nm">${medal[k] || (k + 1) + '.'} ${esc(x.p.name)}</span><span class="cards"></span><span class="pts">${x.p.total}</span></div>`).join('')}</div>`;
     } else {
       head = `<h2>Runde ${lr.round + 1} vorbei</h2><p>${lr.winner != null ? `🎉 <b>${esc(v.players[lr.winner].name)}</b> hat ausgemacht!` : 'Der Stapel ist aufgebraucht.'}</p>
         <div class="res">${v.players.map((p, i) => `<div class="r ${i === lr.winner ? 'win' : ''}"><span class="nm">${esc(p.name)}${(lr.late || []).includes(i) ? ' <span class="badge gold">✋ noch ausgelegt</span>' : ''}</span><span class="cards">${i === v.seat ? lr.hands[i].map((c) => cardHTML(c)).join('') : (lr.counts[i] ? `<span class="hint" style="margin:0">${lr.counts[i]} Karte${lr.counts[i] === 1 ? '' : 'n'} übrig</span>` : '')}</span><span class="pts">+${lr.points[i]}</span></div>`).join('')}</div>`;
