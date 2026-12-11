@@ -1352,3 +1352,7 @@ h2.gowin { font-size: 1.7rem; color: var(--yellow); margin: 8px 0 4px; }
 .invbanner .btn { justify-self: center; margin-top: 4px; }
 .sheet input[type=date].input, .sheet input[type=time].input { color-scheme: dark; }
 @media (max-width: 440px) { .invwhen { flex-wrap: wrap; } .invwhen input[type=date] { flex: 1 1 100%; } .invwhen input[type=time] { flex: 1 1 0; } }
+
+/* 1.89: S aus dem Logo statt Schrift-S */
+.stile img, .card .csg b img { display: block; height: 70%; width: auto; max-width: 96%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+.card .csg b { overflow: hidden; }

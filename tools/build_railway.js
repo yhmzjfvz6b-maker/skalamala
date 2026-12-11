@@ -6,6 +6,7 @@ const svgUrl = (p) => 'data:image/svg+xml,' + encodeURIComponent(r(p).replace(/\
 
 const app = r('public/app.js')
   .replace("const LOGO = 'logo2.webp';", () => `const LOGO = ${JSON.stringify('data:image/webp;base64,' + require('fs').readFileSync('public/logo2.webp').toString('base64'))};`)
+  .replace("const SLOGO = 's-logo.webp';", () => `const SLOGO = ${JSON.stringify('data:image/webp;base64,' + require('fs').readFileSync('public/s-logo.webp').toString('base64'))};`)
   .replace("const EMBLEM = 'emblem.svg';", () => `const EMBLEM = ${JSON.stringify(svgUrl('public/emblem.svg'))};`);
 const html = r('public/index.html')
   .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${r('public/style.css')}\n</style>`)
