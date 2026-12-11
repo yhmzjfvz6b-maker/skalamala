@@ -114,7 +114,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/' || url.pathname === '/index.html') logEvent('Besuch', { dev: device(req.headers['user-agent']) });
   if (url.pathname === '/api/ping') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    return res.end(JSON.stringify({ ok: true, version: '1.87', rooms: rooms.size, fixed: [...rooms.values()].filter((r) => r.fixed).map((r) => ({ code: r.code, name: r.title, members: r.members })) }));
+    return res.end(JSON.stringify({ ok: true, version: '1.88', rooms: rooms.size, fixed: [...rooms.values()].filter((r) => r.fixed).map((r) => ({ code: r.code, name: r.title, members: r.members })) }));
   }
   let file;
   if (url.pathname === '/engine.js') file = path.join(__dirname, 'shared', 'engine.js');
@@ -321,7 +321,15 @@ function onConnection(ws) {
       }
       case 'join': {
         if (room) return err('Du bist schon in einem Raum.');
-        const r = rooms.get(String(m.code || '').toUpperCase().trim());
+        const wish = String(m.code || '').toUpperCase().trim();
+        let r = rooms.get(wish);
+        if (!r && m.orCreate && /^[A-Z]{4}$/.test(wish)) {
+          // Einladungslink (evtl. mit Termin): Raum existiert nicht mehr/noch nicht → unter genau diesem Code neu öffnen
+          const st0 = newSeat(cleanName(m.name));
+          r = { code: wish, host: st0, seats: [st0], game: null, created: Date.now(), emptySince: 0, tips: m.tips !== false, jokerMust: false };
+          rooms.set(wish, r);
+          return attach(r, st0);
+        }
         if (!r) return err('Raum nicht gefunden. Code prüfen!');
         if (r.fixed) {
           // Fester Raum: nur Mitglieder, der Name wird zur eingetragenen Schreibweise

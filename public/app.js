@@ -4,7 +4,7 @@
   const E = window.Skalamala;
   const LOGO = 'logo2.webp';
   const EMBLEM = 'emblem.svg';
-  const VERSION = '1.87 · 10.12.2026';
+  const VERSION = '1.88 · 11.12.2026';
   const COLORS = ['#2bb24c', '#ff9417', '#3fa9ff', '#e5262f', '#8e44d9', '#f2c200', '#ff5fa2', '#14b8a6'];
   const avatar = (name, i, extra) => `<span class="av ${extra && extra.off ? 'off' : ''}" style="--c:${COLORS[i % COLORS.length]}">${esc(String(name).replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}${extra && extra.cnt != null ? `<span class="cnt">${extra.cnt}</span>` : ''}</span>`;
   // Narrenkappe für den Joker (eigene Zeichnung)
@@ -377,6 +377,7 @@
         <h1 class="sr">Skalamala</h1>
       </div>
       <p class="tagline">8 Runden · wer am wenigsten Punkte hat, gewinnt!</p>
+      ${ui.onlineAvailable ? inviteBanner() : ''}
       <div class="panel">
         <div class="field">
           <label for="name">Dein Name</label>
@@ -422,6 +423,7 @@
             <input id="code" class="input" style="flex:1;text-transform:uppercase;letter-spacing:.2em;min-width:8em" maxlength="4" placeholder="CODE" value="${esc(preCode)}" autocomplete="off">
             <button class="btn" data-a="join">Beitreten</button>
           </div>
+          <div class="row" style="margin-top:12px"><button class="btn small" data-a="invite">📨 Mitspieler einladen – auch mit Termin</button></div>
           <p class="hint">Erstelle einen Raum und schick deinen Mitspielern den 4-stelligen Code oder den Link. Freie Plätze kannst du mit Bots auffüllen.</p>
         ` : `<p class="hint">Für Online-Spiele muss diese Seite über den Skalamala-Server geöffnet werden (siehe Anleitung in der README). Gegen Bots kannst du sofort spielen.</p>`}
       </div>
@@ -454,7 +456,7 @@
         <h2${r.fixed ? ' style="font-size:1rem;opacity:.8"' : ''}>Raumcode</h2>
         <div class="code">${esc(r.code)}</div>
         ${r.fixed ? (() => { const miss = r.members.filter((n) => !r.seats.some((s) => s.name === n && s.connected)); return miss.length ? `<p class="hint" style="text-align:center">Fehlt noch: ${esc(miss.join(', '))}</p>` : '<p class="hint" style="text-align:center">Alle Mitglieder sind da! 🎉</p>'; })() : ''}
-        <div class="row" style="justify-content:center"><button class="btn small ghost" data-a="copyLink" data-link="${esc(link)}">🔗 Einladungslink kopieren</button></div>
+        <div class="row" style="justify-content:center;gap:8px"><button class="btn small primary" data-a="invite">📨 Einladen (WhatsApp · SMS · E-Mail)</button><button class="btn small ghost" data-a="copyLink" data-link="${esc(link)}">🔗 Link kopieren</button></div>
         <div class="row" style="justify-content:center;margin:6px 0 2px">
           ${isHost ? `<div class="modesel"><button class="btn small ${r.tips ? 'on' : ''}" data-a="roomTips" data-v="1">💡 Mit Tipps</button><button class="btn small ${!r.tips ? 'on' : ''}" data-a="roomTips" data-v="0">🏆 Turnier</button></div>`
             : `<span class="badge ${r.tips ? '' : 'gold'}">${r.tips ? '💡 Mit Tipps' : '🏆 Turnier – ohne Tipps'}</span>`}
@@ -483,6 +485,197 @@
         <div class="divider"></div>
         <button class="btn small ghost" data-a="leave">Raum verlassen</button>
       </div>
+    </div>`;
+  }
+
+  // ===== 1.88: Einladen per WhatsApp, SMS, E-Mail – optional mit Termin =====
+  const INV_A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const randCode = () => Array.from({ length: 4 }, () => INV_A[Math.floor(Math.random() * INV_A.length)]).join('');
+  const WD = { de: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
+  const MO = { de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
+  function terminDate(t) { // 'YYYY-MM-DDTHH:MM' (lokale Zeit)
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(t || '');
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3], m[4] != null ? +m[4] : 19, m[5] != null ? +m[5] : 0);
+    return isNaN(d) ? null : { d, hasTime: m[4] != null };
+  }
+  function terminText(t, lang) {
+    const o = terminDate(t); if (!o) return '';
+    const L = lang === 'en' ? 'en' : 'de', d = o.d, hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    if (L === 'en') return `${WD.en[d.getDay()]}, ${MO.en[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}${o.hasTime ? ' at ' + hm : ''}`;
+    return `${WD.de[d.getDay()]}, ${d.getDate()}. ${MO.de[d.getMonth()]} ${d.getFullYear()}${o.hasTime ? ' um ' + hm + ' Uhr' : ''}`;
+  }
+  function inviteLink(code, termin, von) {
+    const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://skalamala.onrender.com/';
+    const q = new URLSearchParams();
+    q.set('raum', code);
+    if (termin) q.set('termin', termin);
+    if (von) q.set('von', von);
+    return `${base}?${q.toString().replace(/%3A/g, ":")}`;
+  }
+  function inviteMessage(st) {
+    const lang = ui.lang, link = inviteLink(st.code, st.termin, ui.name), when = terminText(st.termin, lang);
+    const fx = (ui.fixedRooms || []).find((f) => f.code === st.code);
+    if (lang === 'en') return [
+      `Hi! 🃏 Fancy a game of Skalamala${ui.name ? ' with me (' + ui.name + ')' : ''}?`,
+      when ? `📅 ${when}` : '',
+      `👉 Just tap the link: ${link}`,
+      `Room code: ${st.code}${fx ? ' (' + fx.name + ')' : ''}`,
+    ].filter(Boolean).join('\n');
+    if (lang === 'ksh') return [
+      `Hallo! 🃏 Häs de Loss op en Rund Skalamala${ui.name ? ' met mir (' + ui.name + ')' : ''}?`,
+      when ? `📅 ${when}` : '',
+      `👉 Einfach dä Link aantippe: ${link}`,
+      `Raumcode: ${st.code}${fx ? ' (' + fx.name + ')' : ''}`,
+    ].filter(Boolean).join('\n');
+    return [
+      `Hallo! 🃏 Lust auf eine Runde Skalamala${ui.name ? ' mit mir (' + ui.name + ')' : ''}?`,
+      when ? `📅 ${when}` : '',
+      `👉 Einfach den Link antippen: ${link}`,
+      `Raumcode: ${st.code}${fx ? ' (' + fx.name + ')' : ''}`,
+    ].filter(Boolean).join('\n');
+  }
+  function icsFile(code, termin, von) {
+    const o = terminDate(termin); if (!o) return null;
+    const z = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const end = new Date(o.d.getTime() + 60 * 60 * 1000);
+    const link = inviteLink(code, termin, von);
+    const esc2 = (s) => String(s).replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Skalamala//Einladung//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+      `UID:skalamala-${code}-${z(o.d)}@skalamala`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(o.d)}`, `DTEND:${z(end)}`,
+      `SUMMARY:${esc2('🃏 Skalamala' + (von ? ' mit ' + von : ''))}`,
+      `DESCRIPTION:${esc2('Raumcode: ' + code + '\nLink: ' + link)}`, `URL:${link}`,
+      'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Skalamala', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  }
+  function downloadIcs(code, termin, von) {
+    const txt = icsFile(code, termin, von);
+    if (!txt) return toast('Bitte zuerst einen Termin (Datum) wählen.');
+    const url = URL.createObjectURL(new Blob([txt], { type: 'text/calendar;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'Skalamala-Termin.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 20000);
+  }
+  const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function phoneDigits(to, wa) {
+    let p = String(to || '').replace(/[^\d+]/g, '');
+    if (!p) return '';
+    if (!wa) return p;
+    if (p.startsWith('+')) p = p.slice(1);
+    else if (p.startsWith('00')) p = p.slice(2);
+    else if (p.startsWith('0')) p = '49' + p.slice(1); // deutsche Nummer ohne Ländervorwahl
+    return p;
+  }
+  function openInvite(code) {
+    const inRoom = !!(ui.room && ui.room.code);
+    const st = ui.invite = {
+      code: code || (inRoom ? ui.room.code : ((ui.fixedRooms || [])[0] || {}).code || randCode()),
+      fixedChoice: !inRoom, termin: '', to: '', edited: false,
+    };
+    if (!st.code) st.code = randCode();
+    const today = new Date(); const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const rooms = !inRoom ? [...(ui.fixedRooms || []).map((f) => ({ code: f.code, label: `🎪 ${f.name}` })), { code: '__new', label: '✨ Neuer Raum' }] : [];
+    const newCode = rooms.length && !(ui.fixedRooms || []).some((f) => f.code === st.code) ? st.code : randCode();
+    openModal(`
+      <button class="btn small ghost close" data-close aria-label="schließen">✕</button>
+      <h2>📨 Mitspieler einladen</h2>
+      ${rooms.length > 1 ? `<div class="field"><label>Raum</label><div class="modesel invrooms">${rooms.map((r) => `<button class="btn small ${r.code === st.code || (r.code === '__new' && st.code === newCode) ? 'on' : ''}" data-inv="room" data-code="${r.code === '__new' ? newCode : esc(r.code)}">${esc(r.label)}</button>`).join('')}</div></div>` : ''}
+      <div class="field"><label>Termin <span class="hint" style="display:inline;margin:0">(optional)</span></label>
+        <div class="invwhen"><input type="date" id="invDate" class="input" min="${iso(today)}"><input type="time" id="invTime" class="input" step="300"><button class="btn small ghost" data-inv="clear" title="Termin löschen">✕</button></div>
+      </div>
+      <div class="field"><label for="invTo">An <span class="hint" style="display:inline;margin:0">(optional: Handynummer oder E-Mail)</span></label>
+        <input id="invTo" class="input" placeholder="z. B. 0171 1234567 oder name@mail.de" autocomplete="off" inputmode="email"></div>
+      <div class="field"><label for="invMsg">Nachricht</label>
+        <textarea id="invMsg" class="input invmsg" rows="5"></textarea></div>
+      <div class="invbtns">
+        <button class="btn green" data-inv="wa">💬 WhatsApp</button>
+        <button class="btn" data-inv="sms">📱 SMS</button>
+        <button class="btn" data-inv="mail">✉️ E-Mail</button>
+        ${navigator.share ? '<button class="btn" data-inv="share">📤 Teilen …</button>' : ''}
+        <button class="btn ghost" data-inv="copy">📋 Kopieren</button>
+        <button class="btn ghost" data-inv="ics" id="invIcs" disabled title="Termin in meinen Kalender">📅 Mein Kalender</button>
+      </div>
+      <p class="hint" id="invHint"></p>`, (e) => {
+      const b = e.target.closest('[data-inv]'); if (!b) return;
+      inviteAction(b.dataset.inv, b);
+    });
+    const $d = document.getElementById('invDate'), $t = document.getElementById('invTime'), $to = document.getElementById('invTo'), $m = document.getElementById('invMsg');
+    const sync = () => {
+      st.termin = $d.value ? $d.value + ($t.value ? 'T' + $t.value : '') : '';
+      st.to = $to.value.trim();
+      if (!st.edited) $m.value = inviteMessage(st);
+      document.getElementById('invIcs').disabled = !st.termin;
+      const fx = (ui.fixedRooms || []).find((f) => f.code === st.code);
+      document.getElementById('invHint').textContent = fx
+        ? `Der ${fx.name} ist nur für ${fx.members.join(', ')} – Eingeladene müssen genau diesen Namen eingeben.`
+        : (st.termin ? 'Zum Termin einfach den Link öffnen – der Raum wird dann automatisch (wieder) geöffnet. Wer zuerst da ist, ist Gastgeber.' : 'Der Link führt direkt in den Raum. Ist der Raum schon zu, wird er unter demselben Code neu geöffnet.');
+    };
+    st.sync = sync;
+    [$d, $t, $to].forEach((el) => el.addEventListener('input', sync));
+    $t.addEventListener('change', sync); $d.addEventListener('change', sync);
+    $m.addEventListener('input', () => { st.edited = true; });
+    sync();
+  }
+  function inviteAction(kind, b) {
+    const st = ui.invite; if (!st) return;
+    const msg = (document.getElementById('invMsg') || {}).value || inviteMessage(st);
+    const to = st.to;
+    const mail = /@/.test(to) ? to.replace(/\s+/g, '') : '';
+    const subj = ui.lang === 'en' ? 'Invitation: Skalamala 🃏' : 'Einladung: Skalamala 🃏';
+    switch (kind) {
+      case 'room':
+        st.code = b.dataset.code; st.edited = false;
+        document.querySelectorAll('.invrooms .btn').forEach((x) => x.classList.toggle('on', x === b));
+        return st.sync();
+      case 'clear':
+        document.getElementById('invDate').value = ''; document.getElementById('invTime').value = '';
+        return st.sync();
+      case 'wa': {
+        const p = mail ? '' : phoneDigits(to, true);
+        window.open(`https://wa.me/${p}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        return;
+      }
+      case 'sms': {
+        const p = mail ? '' : phoneDigits(to, false);
+        location.href = `sms:${p}${isApple() ? '&' : '?'}body=${encodeURIComponent(msg)}`;
+        return;
+      }
+      case 'mail': {
+        let body = msg;
+        if (st.termin) body += '\n\n' + (ui.lang === 'en' ? 'Add to calendar: open the link – there is a "📅 Add to calendar" button.' : 'Tipp: Über den Link kannst du den Termin mit „📅 In den Kalender“ speichern.');
+        location.href = `mailto:${encodeURIComponent(mail).replace(/%40/g, '@')}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+        return;
+      }
+      case 'share': {
+        const data = { title: 'Skalamala', text: msg };
+        const ics = st.termin && icsFile(st.code, st.termin, ui.name);
+        try {
+          if (ics && window.File) {
+            const f = new File([ics], 'Skalamala-Termin.ics', { type: 'text/calendar' });
+            if (navigator.canShare && navigator.canShare({ files: [f] })) data.files = [f];
+          }
+        } catch (e) {}
+        navigator.share(data).catch(() => { if (data.files) { delete data.files; navigator.share(data).catch(() => {}); } });
+        return;
+      }
+      case 'copy':
+        try { navigator.clipboard.writeText(msg).then(() => toast('Einladung kopiert – jetzt einfügen und abschicken!'), () => toast(msg, 8000)); } catch (e) { toast(msg, 8000); }
+        return;
+      case 'ics': return downloadIcs(st.code, st.termin, ui.name);
+    }
+  }
+  // Empfänger: Einladung mit Termin auf der Startseite anzeigen
+  function inviteBanner() {
+    const q = new URLSearchParams(location.search);
+    const code = (q.get('raum') || '').toUpperCase(), termin = q.get('termin') || '', von = (q.get('von') || '').slice(0, 16);
+    if (!code || !/^[A-Z]{4}$/.test(code)) return '';
+    const when = terminText(termin, ui.lang);
+    return `<div class="invbanner">
+      <div class="ib1">📨 ${von ? `Einladung von <b>${esc(von)}</b>` : 'Einladung zu Skalamala'}</div>
+      ${when ? `<div class="ib2">📅 ${esc(when)}</div>` : ''}
+      <div class="ib3">Raum <b>${esc(code)}</b> – Namen eingeben und auf „Beitreten“ tippen.</div>
+      ${when ? `<button class="btn small" data-a="invIcs">📅 In den Kalender</button>` : ''}
     </div>`;
   }
 
@@ -1442,7 +1635,8 @@
         if (code.length !== 4) return toast('Der Raumcode hat 4 Buchstaben.');
         const sess = store.get('session', null);
         ui.room = null; go('lobby');
-        ui.ctl = new OnlineCtl({ t: 'join', code, name: ui.name, token: sess && sess.code === code ? sess.token : undefined });
+        const fromUrl = code === (new URLSearchParams(location.search).get('raum') || '').toUpperCase();
+        ui.ctl = new OnlineCtl({ t: 'join', code, name: ui.name, tips: ui.tips, orCreate: fromUrl || undefined, token: sess && sess.code === code ? sess.token : undefined });
         return;
       }
       case 'rejoin': {
@@ -1452,6 +1646,11 @@
         ui.room = null; go('lobby');
         ui.ctl = new OnlineCtl({ t: 'join', code: sess.code, token: sess.token, name: ui.name });
         return;
+      }
+      case 'invite': return openInvite();
+      case 'invIcs': {
+        const q = new URLSearchParams(location.search);
+        return downloadIcs((q.get('raum') || '').toUpperCase(), q.get('termin') || '', (q.get('von') || '').slice(0, 16));
       }
       case 'copyLink': {
         const link = el.dataset.link;
