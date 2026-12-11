@@ -1356,3 +1356,19 @@ h2.gowin { font-size: 1.7rem; color: var(--yellow); margin: 8px 0 4px; }
 /* 1.89: S aus dem Logo statt Schrift-S */
 .stile img, .card .csg b img { display: block; height: 70%; width: auto; max-width: 96%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
 .card .csg b { overflow: hidden; }
+
+/* 1.90: eigene Rückseite – Rautenmuster mit Kartenfarben (keine Strahlen) */
+.back {
+  background:
+    radial-gradient(ellipse 62% 44% at 50% 46%, rgba(120,170,255,.55), rgba(40,90,220,0) 70%),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2296%22%20height%3D%2248%22%20viewBox%3D%220%200%2096%2048%22%3E%3Cg%20stroke%3D%22%23ffd23f%22%20stroke-opacity%3D%22.38%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M0%200L48%2048M48%200L0%2048M48%200L96%2048M96%200L48%2048%22/%3E%3C/g%3E%3Cg%20font-family%3D%22Arial%2CHelvetica%2Csans-serif%22%20font-size%3D%2215%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22central%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.22%22%3E%3Ctext%20x%3D%2224%22%20y%3D%221%22%3E%E2%99%A5%3C/text%3E%3Ctext%20x%3D%2224%22%20y%3D%2249%22%3E%E2%99%A5%3C/text%3E%3Ctext%20x%3D%2272%22%20y%3D%221%22%3E%E2%99%A6%3C/text%3E%3Ctext%20x%3D%2272%22%20y%3D%2249%22%3E%E2%99%A6%3C/text%3E%3Ctext%20x%3D%220%22%20y%3D%2224%22%3E%E2%99%A0%3C/text%3E%3Ctext%20x%3D%2296%22%20y%3D%2224%22%3E%E2%99%A0%3C/text%3E%3Ctext%20x%3D%2248%22%20y%3D%2224%22%3E%E2%99%A3%3C/text%3E%3C/g%3E%3C/svg%3E") center / calc(var(--cw) * .36) calc(var(--cw) * .18) repeat,
+    linear-gradient(160deg, #2f66e6 0%, #1a46b8 50%, #0a1e66 100%) !important;
+}
+.back::before {
+  border: max(1.5px, calc(var(--cw) * .012)) solid #ffd23f !important;
+  box-shadow: inset 0 0 0 max(1px, calc(var(--cw) * .012)) #0a1e66, inset 0 0 0 max(2px, calc(var(--cw) * .022)) rgba(255,210,63,.55);
+  background: radial-gradient(ellipse at 50% 46%, rgba(10,35,120,0) 45%, rgba(10,30,102,.55) 100%) !important;
+}
+.card.joker .jk img { width: 64%; margin-top: -34%; }
+.card.joker .jci { width: calc(var(--cw) * .3); top: 4%; left: 5%; }
+.back img { width: 90%; top: 46%; }
