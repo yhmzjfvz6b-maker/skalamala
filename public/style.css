@@ -1369,6 +1369,3 @@ h2.gowin { font-size: 1.7rem; color: var(--yellow); margin: 8px 0 4px; }
   box-shadow: inset 0 0 0 max(1px, calc(var(--cw) * .012)) #0a1e66, inset 0 0 0 max(2px, calc(var(--cw) * .022)) rgba(255,210,63,.55);
   background: radial-gradient(ellipse at 50% 46%, rgba(10,35,120,0) 45%, rgba(10,30,102,.55) 100%) !important;
 }
-.card.joker .jk img { width: 64%; margin-top: -34%; }
-.card.joker .jci { width: calc(var(--cw) * .3); top: 4%; left: 5%; }
-.back img { width: 90%; top: 46%; }
